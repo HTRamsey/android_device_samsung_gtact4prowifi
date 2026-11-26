@@ -11,6 +11,14 @@ $(call inherit-product, device/samsung/sm7325-common/common.mk)
 # call the proprietary setup
 $(call inherit-product, vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk)
 
+# The SM7325 common vendor properties enable a radio on cellular devices.
+PRODUCT_VENDOR_PROPERTY_BLACKLIST += \
+    persist.vendor.radio.atfwd.start \
+    ro.radio.noril
+PRODUCT_ODM_PROPERTIES += \
+    persist.vendor.radio.atfwd.start=false \
+    ro.radio.noril=yes
+
 # Overlay
 PRODUCT_PACKAGES += \
     FrameworksResDevice \

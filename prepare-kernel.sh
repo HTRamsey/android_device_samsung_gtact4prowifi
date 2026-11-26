@@ -36,6 +36,9 @@ mkdir "$stage/source" "$stage/firmware" "$stage/unpacked"
 unzip -p "$base" Kernel.tar.gz | tar -xz --no-same-owner -C "$stage/source"
 unzip -p "$update" T630XXSBDZH4_kernel.tar.gz |
     tar -xz --no-same-owner --strip-components=1 -C "$stage/source"
+# Kbuild consumes this tree directly. Its Android.bp files define legacy
+# host tools and QTI headers that would also enter the Android module graph.
+touch "$stage/source/.find-ignore"
 
 tar -xOf "$ap" vendor_boot.img.lz4 | lz4 -dc > "$stage/vendor_boot.img"
 python3 "$unpack" --boot_img "$stage/vendor_boot.img" --out "$stage/unpacked" > /dev/null

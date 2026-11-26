@@ -8,6 +8,4 @@ bluetooth.device.default_name=Galaxy Tab Active4 Pro
 ro.surface_flinger.primary_display_orientation=ORIENTATION_180
 
 # RIL
-persist.vendor.radio.atfwd.start=false
-ro.radio.noril=yes
 ro.carrier=wifi-only
