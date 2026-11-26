@@ -25,8 +25,7 @@ PRODUCT_AAPT_PREF_CONFIG := hdpi
 
 # Init files
 PRODUCT_PACKAGES += \
-    init.gtact4prowifi.rc \
-    wifi_firmware.rc
+    init.gtact4prowifi.rc
 
 # Audio
 PRODUCT_COPY_FILES += \

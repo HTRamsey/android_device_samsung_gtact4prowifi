@@ -17,4 +17,16 @@ The script uses Bash, GNU tar and coreutils, unzip, lz4, Python 3, and the check
 
 The kernel build selects Android Clang 11.0.2 (`r383902b1`). If the checkout does not already contain that toolchain, extract the AOSP archive into `prebuilts/clang/host/linux-x86/clang-r383902b1/` with `bin/clang` directly under that directory. [AOSP compiler archive](https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android11-qpr3-release/clang-r383902b1.tar.gz)
 
-The normal recovery target is `m recoveryimage` after selecting the T630 product. Product configuration also requires the SM7325 common tree and the generated Samsung vendor makefiles. The current proprietary file list still includes S7 FE donor entries.
+## Prepare the vendor files
+
+Use the `lineage-24.0` branches of the [common device tree](https://github.com/LineageOS/android_device_samsung_sm7325-common/tree/lineage-24.0) at `device/samsung/sm7325-common` and the [common vendor tree](https://github.com/TheMuppets/proprietary_vendor_samsung_sm7325-common/tree/lineage-24.0) at `vendor/samsung/sm7325-common`. The common tree maintains its own firmware baseline.
+
+From the checkout root, run the device extractor against an unpacked `T630XXSBDZH5` firmware directory containing `product/` and `vendor/`:
+
+```sh
+PYTHONPATH=tools/extract-utils python3 device/samsung/gtact4prowifi/extract-files.py /path/to/firmware-dump
+```
+
+This generates `vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk` and its Soong modules. Recovery gets the STM touchscreen firmware from the same stock vendor file as Android. The seven recovery kernel modules are built from kernel source.
+
+After selecting the T630 product in a full LineageOS checkout, build recovery with `m recoveryimage`.
