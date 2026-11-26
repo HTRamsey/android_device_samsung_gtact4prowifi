@@ -1,5 +1,12 @@
 # Device-specific files from SM-T630 build T630XXSBDZH5 (Android 15).
 
+# External kernel modules (installed by the kernel build)
+vendor/lib/modules/qca_cld3_wlan.ko;EXTRACT_ONLY|4629f61fb51ad3a55f61faf6a66098c5e0b6fa75
+vendor/lib/modules/rmnet_core.ko;EXTRACT_ONLY|489a819d743d44f806ab8b43ee277befb88daf54
+vendor/lib/modules/rmnet_ctl.ko;EXTRACT_ONLY|44f65ce31630dfbb27eeb556d9d57b03e3e49f43
+vendor/lib/modules/rmnet_offload.ko;EXTRACT_ONLY|7799bf9cd9d099c9aa822a2b14f2b6476f5524b3
+vendor/lib/modules/rmnet_shs.ko;EXTRACT_ONLY|3d40c83280c3ca61e56e485fdbb3b8be69e0f203
+
 # Audio
 vendor/etc/dolby/dax-default.xml
 vendor/firmware/cs35l45-dsp1-spk-prot-calib.bin
