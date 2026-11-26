@@ -15,6 +15,11 @@ BOARD_SUPER_PARTITION_GROUPS := qti_dynamic_partitions
 BOARD_QTI_DYNAMIC_PARTITIONS_PARTITION_LIST := system product vendor odm
 BOARD_QTI_DYNAMIC_PARTITIONS_SIZE := 9432989696
 
+# Both stock vendor_boot (v3) and recovery (v2) carry these header fields.
+GTACT4PROWIFI_BOOT_ARGS := --board SRPVE10A011 --ramdisk_offset 0x02000000 --tags_offset 0x01e00000
+BOARD_MKBOOTIMG_ARGS += $(GTACT4PROWIFI_BOOT_ARGS)
+BOARD_RECOVERY_MKBOOTIMG_ARGS += $(GTACT4PROWIFI_BOOT_ARGS)
+
 # Embedded kernel configuration from the stock T630XXSBDZH5 boot image.
 TARGET_KERNEL_CONFIG_EXT := $(DEVICE_PATH)/kernel/gtact4prowifi.config
 
