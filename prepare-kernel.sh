@@ -40,6 +40,7 @@ unzip -p "$update" T630XXSBDZH4_kernel.tar.gz |
 # host tools and QTI headers that would also enter the Android module graph.
 touch "$stage/source/.find-ignore"
 patch -s -d "$stage/source" -p1 < "$(dirname "$0")/kernel/extract-cert-boringssl.patch"
+patch -s -d "$stage/source" -p1 < "$(dirname "$0")/kernel/sched-param-bionic.patch"
 
 tar -xOf "$ap" vendor_boot.img.lz4 | lz4 -dc > "$stage/vendor_boot.img"
 python3 "$unpack" --boot_img "$stage/vendor_boot.img" --out "$stage/unpacked" > /dev/null
