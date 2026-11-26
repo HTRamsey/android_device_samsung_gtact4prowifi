@@ -16,6 +16,42 @@ read_node() {
     fi
 }
 
+if [ "${1:-}" = boot ]; then
+    # Use non-destructive kernel ring snapshots. Include kernel timestamps
+    # when comparing them so repeated attach/detach events remain distinct.
+    pattern='ccic_usb_handle_notification|dwc_msm_vbus_event|blocked peripheral mode|Core supports host mode only|vbus_handle_notification|dwc3_gadget_pullup|is_blocked.*(cause|disable_state)|dwc3.*(Cable disconnected|peripheral|vbus)|init: Command .*device/\.\./mode|^dmesg:'
+    previous=/tmp/recovery-usb.previous
+    current=/tmp/recovery-usb.current
+    last_state=
+    saw_sideload=false
+    : > "$previous"
+    echo 'usb-boot trace started'
+    while :; do
+        dmesg -S 2>&1 | grep -iE "$pattern" > "$current"
+        if [ -s "$previous" ]; then
+            grep -Fvx -f "$previous" "$current"
+        else
+            cat "$current"
+        fi | sed 's/^/usb-boot kernel /'
+        mv "$current" "$previous"
+
+        config=$(getprop sys.usb.config)
+        state="config=$config role=$(read_node "$usb/mode") udc_state=$(read_node "$udc/state") speed=$(read_node "$udc/current_speed")"
+        if [ "$state" != "$last_state" ]; then
+            read -r uptime rest </proc/uptime
+            printf 'usb-boot t=%s %s\n' "$uptime" "$state"
+            last_state=$state
+        fi
+        if [ "$config" = sideload ]; then
+            saw_sideload=true
+        elif [ "$saw_sideload" = true ]; then
+            break
+        fi
+        sleep 2
+    done
+    exit 0
+fi
+
 for delay in 0 3 12; do
     sleep "$delay"
     [ "$(getprop sys.usb.config)" = sideload ] || exit 0

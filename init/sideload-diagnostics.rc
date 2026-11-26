@@ -1,5 +1,22 @@
 # SPDX-License-Identifier: Apache-2.0
 
+service recovery-usb-trace /system/bin/sh /system/etc/recovery/sideload-diagnostics.sh boot
+    disabled
+    oneshot
+    user root
+    seclabel u:r:recovery:s0
+
+# Recovery's main init action has mounted /tmp by this point. DEBUG makes
+# init log the outcome of the role write even when it succeeds immediately.
+on init
+    start recovery-usb-trace
+    loglevel 7
+
+# init parses this file after init.gtact4prowifi.recovery.rc, so its
+# controller action and role write run before we restore normal logging.
+on property:ro.boot.usbcontroller=*
+    loglevel 6
+
 service sideload-diagnostics /system/bin/sh /system/etc/recovery/sideload-diagnostics.sh
     disabled
     oneshot
