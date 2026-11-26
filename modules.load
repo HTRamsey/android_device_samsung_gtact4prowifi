@@ -62,7 +62,7 @@ si2157.ko
 qm1d1b0004.ko
 native_dlkm.ko
 mxl5007t.ko
-focaltech_ts_ft820x.ko
+stm_ts_fts1b90a.ko
 fc0013.ko
 it913x.ko
 tuner-simple.ko

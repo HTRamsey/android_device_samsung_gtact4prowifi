@@ -19,7 +19,7 @@ namespace_imports = [
 ]
 
 module = ExtractUtilsModule(
-    'gts7fewifi',
+    'gtact4prowifi',
     'samsung',
     lib_fixups=lib_fixups,
     namespace_imports=namespace_imports,

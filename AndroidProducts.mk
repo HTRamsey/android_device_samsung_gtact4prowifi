@@ -4,4 +4,4 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/lineage_gts7fewifi.mk
+    $(LOCAL_DIR)/lineage_gtact4prowifi.mk

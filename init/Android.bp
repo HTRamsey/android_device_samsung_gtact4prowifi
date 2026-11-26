@@ -4,8 +4,8 @@
 //
 
 prebuilt_etc {
-    name: "init.gts7fewifi.rc",
-    src: "init.gts7fewifi.rc",
+    name: "init.gtact4prowifi.rc",
+    src: "init.gtact4prowifi.rc",
     sub_dir: "init/hw",
     soc_specific: true,
 }

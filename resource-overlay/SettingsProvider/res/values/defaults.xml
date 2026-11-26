@@ -11,5 +11,5 @@
     <integer name="def_user_rotation">1</integer>
 
     <!-- Default for Settings.Global.DEVICE_NAME $1=MODEL-->
-    <string name="def_device_name_simple">Galaxy Tab S7 FE</string>
+    <string name="def_device_name_simple">Galaxy Tab Active4 Pro</string>
 </resources>

@@ -4,7 +4,7 @@
 #
 
 # Inherit device configuration
-$(call inherit-product, device/samsung/gts7fewifi/device.mk)
+$(call inherit-product, device/samsung/gtact4prowifi/device.mk)
 
 # Inherit from the 64 bit configuration
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
@@ -17,22 +17,22 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/aosp_base.mk)
 $(call inherit-product, vendor/lineage/config/common_full_tablet_wifionly.mk)
 
 # Boot animation
-TARGET_SCREEN_HEIGHT := 1600
-TARGET_SCREEN_WIDTH := 2560
+TARGET_SCREEN_HEIGHT := 1920
+TARGET_SCREEN_WIDTH := 1200
 
 ## Device identifier. This must come after all inclusions
-PRODUCT_NAME := lineage_gts7fewifi
-PRODUCT_DEVICE := gts7fewifi
+PRODUCT_NAME := lineage_gtact4prowifi
+PRODUCT_DEVICE := gtact4prowifi
 PRODUCT_BRAND := samsung
-PRODUCT_MODEL := SM-T733
+PRODUCT_MODEL := SM-T630
 PRODUCT_MANUFACTURER := samsung
 PRODUCT_GMS_CLIENTID_BASE := android-samsung
 
 PRODUCT_CHARACTERISTICS := tablet
 
-PRODUCT_SHIPPING_API_LEVEL := 30
+PRODUCT_SHIPPING_API_LEVEL := 32
 
-# Vendor fingerprint
+# Stock build identity
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    BuildFingerprint="samsung/gts7fewifixx/gts7fewifi:11/RP1A.200720.012/T733XXS9DYF1:user/release-keys" \
-    BuildDesc="gts7fewifixx-user 11 RP1A.200720.012 T733XXS9DYF1 release-keys"
+    BuildFingerprint="samsung/gtact4prowifixx/gtact4prowifi:15/AP3A.240905.015.A2/T630XXSBDZH5:user/release-keys" \
+    BuildDesc="gtact4prowifixx-user 15 AP3A.240905.015.A2 T630XXSBDZH5 release-keys"
