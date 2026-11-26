@@ -36,6 +36,8 @@ PRODUCT_PACKAGES += \
     init.gtact4prowifi.recovery.rc \
     init.gtact4prowifi.rc
 
+PRODUCT_PACKAGES_DEBUG += gtact4prowifi-sideload-diagnostics
+
 # Input configs
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/idc/sec_e-pen.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/sec_e-pen.idc \

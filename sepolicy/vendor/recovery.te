@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+
+recovery_only(`
+    userdebug_or_eng(`
+        # Read the selected function, binding, link state and role during sideload.
+        allow recovery { configfs vendor_sysfs_usb_controller }:dir search;
+        allow recovery { configfs vendor_sysfs_usb_controller vendor_sysfs_usb_device }:file { getattr open read };
+        allow recovery configfs:lnk_file read;
+    ')
+')

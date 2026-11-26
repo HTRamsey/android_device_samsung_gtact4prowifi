@@ -16,3 +16,12 @@ prebuilt_etc {
     sub_dir: "init",
     recovery: true,
 }
+
+prebuilt_etc {
+    name: "gtact4prowifi-sideload-diagnostics",
+    src: "sideload-diagnostics.sh",
+    filename_from_src: true,
+    sub_dir: "recovery",
+    recovery: true,
+    init_rc: ["sideload-diagnostics.rc"],
+}

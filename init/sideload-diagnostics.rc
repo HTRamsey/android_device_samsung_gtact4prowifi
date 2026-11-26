@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+
+service sideload-diagnostics /system/bin/sh /system/etc/recovery/sideload-diagnostics.sh
+    disabled
+    oneshot
+    user root
+    seclabel u:r:recovery:s0
+
+on property:sys.usb.config=sideload
+    start sideload-diagnostics
