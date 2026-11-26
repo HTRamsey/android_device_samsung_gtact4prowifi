@@ -9,3 +9,10 @@ prebuilt_etc {
     sub_dir: "init/hw",
     soc_specific: true,
 }
+
+prebuilt_etc {
+    name: "init.gtact4prowifi.recovery.rc",
+    src: "init.gtact4prowifi.recovery.rc",
+    sub_dir: "init",
+    recovery: true,
+}

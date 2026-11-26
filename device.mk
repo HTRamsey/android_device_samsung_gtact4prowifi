@@ -33,6 +33,7 @@ PRODUCT_AAPT_PREF_CONFIG := hdpi
 
 # Init files
 PRODUCT_PACKAGES += \
+    init.gtact4prowifi.recovery.rc \
     init.gtact4prowifi.rc
 
 # Input configs
