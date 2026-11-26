@@ -1,4 +1,4 @@
-# All blobs are from T733XXS9DYF1 (U), unless pinned
+# Donor entries are from T733XXS9DYF1 (U) unless otherwise noted.
 
 # Audio
 vendor/etc/dolby/dax-default.xml
@@ -161,14 +161,12 @@ vendor/lib64/sensors.ssc.so
 # Thermal config
 vendor/etc/mercury.json
 
-# Touchscreen firmware
-vendor/firmware/epen/w9021_gts7xllite.bin
-vendor/firmware/tsp_focaltech/ft8203_gts7xllite.bin
-vendor/firmware/tsp_himax/hx83121a_gts7xllite.bin
+# Touchscreen and S Pen firmware - T630XXSBDZH5
+vendor/firmware/tsp_stm/fst1ba90a_gtact4pro.bin
+vendor/firmware/w9019_gtact4pro.bin
 
-# Touchscreen firmware (recovery)
-vendor/firmware/tsp_focaltech/ft8203_gts7xllite.bin:recovery/root/vendor/firmware/tsp_focaltech/ft8203_gts7xllite.bin
-vendor/firmware/tsp_himax/hx83121a_gts7xllite.bin:recovery/root/vendor/firmware/tsp_himax/hx83121a_gts7xllite.bin
+# Touchscreen firmware (recovery) - T630XXSBDZH5
+vendor/firmware/tsp_stm/fst1ba90a_gtact4pro.bin:recovery/root/vendor/firmware/tsp_stm/fst1ba90a_gtact4pro.bin
 
 # Wifi
 vendor/firmware/qca6750/bdwlan.elf
