@@ -15,6 +15,9 @@ BOARD_SUPER_PARTITION_GROUPS := qti_dynamic_partitions
 BOARD_QTI_DYNAMIC_PARTITIONS_PARTITION_LIST := system product vendor odm
 BOARD_QTI_DYNAMIC_PARTITIONS_SIZE := 9432989696
 
+# Samsung's top-level vbmeta assigns recovery to rollback-index location 6.
+BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 6
+
 # Both stock vendor_boot (v3) and recovery (v2) carry these header fields.
 GTACT4PROWIFI_BOOT_ARGS := --board SRPVE10A011 --ramdisk_offset 0x02000000 --tags_offset 0x01e00000
 BOARD_MKBOOTIMG_ARGS += $(GTACT4PROWIFI_BOOT_ARGS)
@@ -50,12 +53,11 @@ TARGET_SCREEN_DENSITY := 240
 
 # OTA assert
 TARGET_OTA_ASSERT_DEVICE := gtact4prowifi
+TARGET_RELEASETOOLS_EXTENSIONS := $(DEVICE_PATH)/releasetools
+TARGET_RECOVERY_UPDATER_LIBS :=
 
 # Security patch
 VENDOR_SECURITY_PATCH := 2026-08-05
-
-# SePolicy
-SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/private
 
 # Properties
 TARGET_VENDOR_PROP += $(DEVICE_PATH)/vendor.prop
