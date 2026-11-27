@@ -1,6 +1,6 @@
 # Galaxy Tab Active4 Pro Wi-Fi (SM-T630)
 
-This LineageOS 24.0 device tree targets Samsung build `T630XXSBDZH5`. The 5.4.274 recovery booted on the SM-T630 and its touchscreen, buttons and microSD browser worked. USB sideload timed out. The 5.4.302 kernel requires a separate hardware test.
+This LineageOS 24.0 device tree targets Samsung build `T630XXSBDZH5`. Recovery booted with kernels 5.4.274 and 5.4.302. Touch, buttons and the FAT microSD browser worked on the SM-T630. USB sideload timed out during the 5.4.274 test.
 
 ## Prepare the kernel inputs
 
@@ -37,7 +37,13 @@ This generates `vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk` and its So
 
 ## Build recovery
 
-Sync the repositories in `device/samsung/sm7325-common/lineage.dependencies` at their listed paths. From the checkout root, run:
+Sync the repositories in `device/samsung/sm7325-common/lineage.dependencies` at their listed paths. On a fresh LineageOS 24 recovery checkout, apply the tablet's exFAT patch once from the Android checkout root. It lets recovery use Samsung's built-in `sdfat` driver for exFAT cards.
+
+```sh
+git -C bootable/recovery apply "$PWD/device/samsung/gtact4prowifi/recovery/sdfat-exfat.patch"
+```
+
+Build from the Android checkout root:
 
 ```sh
 source build/envsetup.sh

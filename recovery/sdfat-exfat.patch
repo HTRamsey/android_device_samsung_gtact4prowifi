@@ -1,0 +1,51 @@
+diff --git a/volume_manager/PublicVolume.cpp b/volume_manager/PublicVolume.cpp
+index b04135f..fe63564 100644
+--- a/volume_manager/PublicVolume.cpp
++++ b/volume_manager/PublicVolume.cpp
+@@ -93,7 +93,8 @@ status_t PublicVolume::doDestroy() {
+ }
+ 
+ status_t PublicVolume::doMount() {
+-    if (!IsFilesystemSupported(mFsType)) {
++    // exFAT selects its kernel driver in exfat::Mount.
++    if (mFsType != "exfat" && !IsFilesystemSupported(mFsType)) {
+         LOG(ERROR) << getId() << " unsupported filesystem " << mFsType;
+         return -EIO;
+     }
+diff --git a/volume_manager/fs/Exfat.cpp b/volume_manager/fs/Exfat.cpp
+index 56ae430..5b1dc64 100644
+--- a/volume_manager/fs/Exfat.cpp
++++ b/volume_manager/fs/Exfat.cpp
+@@ -30,6 +30,7 @@
+ #include <string>
+ #include <vector>
+ 
++#include <cerrno>
+ #include <sys/mount.h>
+ 
+ using android::base::StringPrintf;
+@@ -44,12 +45,22 @@ status_t Mount(const std::string& source, const std::string& target, int ownerUi
+     auto mountData = android::base::StringPrintf("uid=%d,gid=%d,fmask=%o,dmask=%o", ownerUid,
+                                                  ownerGid, permMask, permMask);
+ 
+-    if (mount(source.c_str(), target.c_str(), "exfat", mountFlags, mountData.c_str()) == 0) {
++    const char* driver = "exfat";
++    if (!IsFilesystemSupported(driver)) {
++        if (!IsFilesystemSupported("sdfat")) {
++            LOG(ERROR) << "No kernel driver for exFAT";
++            return -ENODEV;
++        }
++        driver = "sdfat";
++        mountData += ",fs=exfat";
++    }
++
++    if (mount(source.c_str(), target.c_str(), driver, mountFlags, mountData.c_str()) == 0) {
+         return 0;
+     }
+     PLOG(ERROR) << "Mount failed; attempting read-only";
+     mountFlags |= MS_RDONLY;
+-    if (mount(source.c_str(), target.c_str(), "exfat", mountFlags, mountData.c_str()) == 0) {
++    if (mount(source.c_str(), target.c_str(), driver, mountFlags, mountData.c_str()) == 0) {
+         return 0;
+     }
+ 
