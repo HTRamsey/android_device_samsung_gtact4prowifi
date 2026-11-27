@@ -10,6 +10,10 @@ include device/samsung/sm7325-common/BoardConfigCommon.mk
 # This single-model product gets its identity from the generated product props.
 SOONG_CONFIG_libinit := $(filter-out vendor_init_lib,$(SOONG_CONFIG_libinit))
 
+# The SM7325 phone configuration also probes macro camera ID 54. Use the
+# tablet camera module's own list of cameras.
+SOONG_CONFIG_samsungCameraVars := $(filter-out extra_ids,$(SOONG_CONFIG_samsungCameraVars))
+
 # Stock T630XXSBDZH5 PIT and super metadata
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 100663296
 BOARD_CACHEIMAGE_PARTITION_SIZE := 209715200
