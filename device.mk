@@ -5,6 +5,12 @@
 
 TARGET_IS_TABLET := true
 
+# Recovery discards metadata-encrypted userdata on a factory reset. Both Android
+# fstabs must let fs_mgr create the encrypted filesystem on the next boot.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/init/fstab.qcom:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.qcom \
+    $(LOCAL_PATH)/init/fstab.qcom:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.qcom
+
 # call the common setup
 $(call inherit-product, device/samsung/sm7325-common/common.mk)
 
