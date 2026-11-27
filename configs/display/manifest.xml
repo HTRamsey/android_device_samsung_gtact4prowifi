@@ -1,0 +1,7 @@
+<manifest version="1.0" type="device">
+    <!-- The SM-T630 panel exposes power_reduce for adaptive backlight. -->
+    <hal format="aidl" override="true">
+        <name>vendor.lineage.livedisplay</name>
+        <fqname>IAdaptiveBacklight/default</fqname>
+    </hal>
+</manifest>
