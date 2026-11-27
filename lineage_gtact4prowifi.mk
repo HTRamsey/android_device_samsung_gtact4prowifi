@@ -31,8 +31,3 @@ PRODUCT_GMS_CLIENTID_BASE := android-samsung
 PRODUCT_CHARACTERISTICS := tablet
 
 PRODUCT_SHIPPING_API_LEVEL := 32
-
-# Stock build identity
-PRODUCT_BUILD_PROP_OVERRIDES += \
-    BuildFingerprint="samsung/gtact4prowifixx/gtact4prowifi:15/AP3A.240905.015.A2/T630XXSBDZH5:user/release-keys" \
-    BuildDesc="gtact4prowifixx-user 15 AP3A.240905.015.A2 T630XXSBDZH5 release-keys"

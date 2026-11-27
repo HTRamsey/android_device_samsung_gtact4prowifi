@@ -7,6 +7,9 @@ DEVICE_PATH := device/samsung/gtact4prowifi
 
 include device/samsung/sm7325-common/BoardConfigCommon.mk
 
+# This single-model product gets its identity from the generated product props.
+SOONG_CONFIG_libinit := $(filter-out vendor_init_lib,$(SOONG_CONFIG_libinit))
+
 # Stock T630XXSBDZH5 PIT and super metadata
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 100663296
 BOARD_CACHEIMAGE_PARTITION_SIZE := 209715200

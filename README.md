@@ -37,10 +37,12 @@ This generates `vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk` and its So
 
 ## Build recovery
 
-Sync the repositories in `device/samsung/sm7325-common/lineage.dependencies` at their listed paths. On a fresh LineageOS 24 recovery checkout, apply the tablet's exFAT patch once from the Android checkout root. It lets recovery use Samsung's built-in `sdfat` driver for exFAT cards.
+Sync the repositories in `device/samsung/sm7325-common/lineage.dependencies` at their listed paths. On a fresh LineageOS 24 checkout, apply these patches once from the Android checkout root. They let recovery and Android mount exFAT cards through Samsung's built-in `sdfat` driver and make the OTA abort if it cannot write a raw boot image.
 
 ```sh
 git -C bootable/recovery apply "$PWD/device/samsung/gtact4prowifi/recovery/sdfat-exfat.patch"
+git -C system/vold apply "$PWD/device/samsung/gtact4prowifi/recovery/vold-sdfat-exfat.patch"
+git -C build/make apply "$PWD/device/samsung/gtact4prowifi/releasetools/assert-raw-image-write.patch"
 ```
 
 Build from the Android checkout root:

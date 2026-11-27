@@ -43,6 +43,16 @@ class OtaTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             releasetools.IncrementalOTA_Assertions(self.info)
 
+    def test_boot_write_is_checked(self):
+        device = "/dev/block/bootdevice/by-name/boot"
+        self.info.script.fstab = {"/boot": SimpleNamespace(
+            fs_type="emmc", device=device, slotselect=False)}
+        for mapfile, extra in [(None, ""), ("boot.map", ', "boot.map"')]:
+            with self.subTest(mapfile=mapfile):
+                self.info.script.WriteRawImage("/boot", "boot.img", mapfile)
+                self.assertEqual(self.info.script.script[-1],
+                                 f'assert(package_extract_file("boot.img", "{device}"{extra}));')
+
     def test_images_are_taken_from_target(self):
         for part in ("dtbo", "vendor_boot"):
             self.target.writestr(f"IMAGES/{part}.img", part.encode())
