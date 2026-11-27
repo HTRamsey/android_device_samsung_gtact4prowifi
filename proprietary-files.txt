@@ -168,3 +168,4 @@ vendor/firmware/qca6490/bdwlan.e3f
 vendor/firmware/qca6490/bdwlan.e3f1
 vendor/firmware/qca6490/bdwlan.e3f10
 vendor/firmware/qca6490/bdwlan.e3f2
+vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini|0b5a1a9f796dc16e76f1878534e2114c884e6ae7

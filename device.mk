@@ -38,6 +38,8 @@ PRODUCT_PACKAGES += \
 
 PRODUCT_PACKAGES_DEBUG += gtact4prowifi-sideload-diagnostics
 
+PRODUCT_PACKAGES += gtact4prowifi_wlan_mac
+
 # Input configs
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/idc/sec_e-pen.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/sec_e-pen.idc \
