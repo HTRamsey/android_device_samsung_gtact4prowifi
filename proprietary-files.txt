@@ -163,6 +163,14 @@ vendor/firmware/w9019_gtact4pro.bin
 # Touchscreen firmware (recovery) - T630XXSBDZH5
 vendor/firmware/tsp_stm/fst1ba90a_gtact4pro.bin:recovery/root/vendor/firmware/tsp_stm/fst1ba90a_gtact4pro.bin
 
+# Qualcomm IPA firmware (recovery) - T630XXSBDZH5
+vendor/firmware_mnt/image/yupik_ipa_fws.b00:recovery/root/vendor/firmware/yupik_ipa_fws.b00|a43669e4c8ad4af399b829c7986651bef2fd058a
+vendor/firmware_mnt/image/yupik_ipa_fws.b01:recovery/root/vendor/firmware/yupik_ipa_fws.b01|50927c3eee0b4c6fdfd66c7aa300e4d427d55b62
+vendor/firmware_mnt/image/yupik_ipa_fws.b02:recovery/root/vendor/firmware/yupik_ipa_fws.b02|c0f5259e45f67f322459e7afde30cba608b9ea5f
+vendor/firmware_mnt/image/yupik_ipa_fws.b03:recovery/root/vendor/firmware/yupik_ipa_fws.b03|c07cfef57f8f694b4cee41e78700614efbedf2bc
+vendor/firmware_mnt/image/yupik_ipa_fws.b04:recovery/root/vendor/firmware/yupik_ipa_fws.b04|7aa0ec649f20af523f21c6e19014987f86f18dff
+vendor/firmware_mnt/image/yupik_ipa_fws.mdt:recovery/root/vendor/firmware/yupik_ipa_fws.mdt|9f6b1e503480268d08672625caaa60b46336d104
+
 # Wi-Fi board data
 vendor/firmware/qca6490/bdwlan.e3f
 vendor/firmware/qca6490/bdwlan.e3f1

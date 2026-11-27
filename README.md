@@ -27,10 +27,13 @@ The kernel build selects Android Clang 11.0.2 (`r383902b1`). If the checkout doe
 
 Use the `lineage-24.0` branches of the [common device tree](https://github.com/LineageOS/android_device_samsung_sm7325-common/tree/lineage-24.0) at `device/samsung/sm7325-common` and the [common vendor tree](https://github.com/TheMuppets/proprietary_vendor_samsung_sm7325-common/tree/lineage-24.0) at `vendor/samsung/sm7325-common`. The common tree maintains its own firmware baseline.
 
-From the checkout root, run the device extractor against an unpacked `T630XXSBDZH5` firmware directory containing `product/` and `vendor/`:
+Prepare a `T630XXSBDZH5` firmware dump with `product/` and `vendor/` from the AP archive. Recovery also needs the Qualcomm IPA firmware from the matching BL archive. Extract `NON-HLOS.bin.lz4` from BL, decompress it to `NON-HLOS.bin`, and copy its six IPA files into the dump. Run the device extractor from the checkout root.
 
 ```sh
-PYTHONPATH=tools/extract-utils python3 device/samsung/gtact4prowifi/extract-files.py /path/to/firmware-dump
+dump=/path/to/firmware-dump
+mkdir -p "$dump/vendor/firmware_mnt/image"
+mcopy -i /path/to/NON-HLOS.bin '::/image/yupik_ipa_fws.*' "$dump/vendor/firmware_mnt/image/"
+PYTHONPATH=tools/extract-utils python3 device/samsung/gtact4prowifi/extract-files.py "$dump"
 ```
 
 This generates `vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk` and its Soong modules. The 5.4.302 kernel builds the QCA6490 Wi-Fi driver and four RMNET modules from source. The 5.4.274 kernel uses the corresponding Samsung binaries. Recovery uses seven modules built from the T630 kernel source and the STM touchscreen firmware from the stock vendor partition.
