@@ -182,9 +182,12 @@ vendor/firmware_mnt/image/yupik_ipa_fws.b03:recovery/root/vendor/firmware/yupik_
 vendor/firmware_mnt/image/yupik_ipa_fws.b04:recovery/root/vendor/firmware/yupik_ipa_fws.b04|7aa0ec649f20af523f21c6e19014987f86f18dff
 vendor/firmware_mnt/image/yupik_ipa_fws.mdt:recovery/root/vendor/firmware/yupik_ipa_fws.mdt|9f6b1e503480268d08672625caaa60b46336d104
 
-# Wi-Fi board data
+# Wi-Fi firmware and board data
+vendor/firmware/qca6490/amss.bin|b4ba38f47c7f69e7494f33c5957fc9a0781589fd
 vendor/firmware/qca6490/bdwlan.e3f
 vendor/firmware/qca6490/bdwlan.e3f1
 vendor/firmware/qca6490/bdwlan.e3f10
 vendor/firmware/qca6490/bdwlan.e3f2
+vendor/firmware/qca6490/m3.bin|e6a791d996d57919219728305cb6f44f7aea1e67
+vendor/firmware/qca6490/regdb.bin|bca4adbf842b21e189a85cccdf6bbaea0bba005b
 vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini|0b5a1a9f796dc16e76f1878534e2114c884e6ae7
