@@ -57,3 +57,14 @@ m recoveryimage
 ```
 
 The image is written to `out/target/product/gtact4prowifi/recovery.img`.
+
+## Recovery boot diagnostics
+
+From `recovery/boot-diagnostics`, run `GO111MODULE=off go test ./...` on Linux. To build a diagnostic ZIP, supply a full SM-T630 block OTA containing `boot.img` and the `otacerts.zip` from the target recovery. The packager uses the built LineageOS host tools and checks the whole-file signature against the recovery certificate. For example, this builds the display diagnostic used during r4 bring-up.
+
+```sh
+python3 build.py --display /path/to/lineage /path/to/full-installer.zip \
+    /path/to/recovery/otacerts.zip /path/to/output
+```
+
+Recovery saves each run to a new `SM-T630-boot-NNN/report.txt` on the microSD card. Pass report paths to `python3 compare-reports.py` in chronological order to identify repeated log excerpts. Startup and live-watchdog fields require the corresponding Android recorder to have run during the previous boot.
