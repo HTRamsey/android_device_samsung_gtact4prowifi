@@ -138,6 +138,17 @@ vendor/lib64/libsec2qc_conversion.so
 product/priv-app/HotwordEnrollmentOKGoogleEx4TL3210/HotwordEnrollmentOKGoogleEx4TL3210.apk
 product/priv-app/HotwordEnrollmentXGoogleEx4TL3210/HotwordEnrollmentXGoogleEx4TL3210.apk
 
+# NFC (NXP SN100U)
+system/etc/libnfc-nci.conf:odm/etc/libnfc-nci.conf|15a6ba15fb6ed94bea4de15a2cb5c0155d89853c
+vendor/bin/hw/nxp.android.hardware.nfc@1.2-service|22d4b1bca1cc57e007acb8a9ec98e31b94574ffa
+vendor/etc/init/nxp.android.hardware.nfc@1.2-service.rc|5ea26a6c13ccf810c52c4cc4a3518c14fe065fbe|a3d18beebe2c37dedb4507f4e80fe160ef7f18c1
+vendor/etc/libnfc-nxp.conf|7a58f9458d25cbc81dca30952d0e97714c592cd9
+vendor/etc/nfc/libnfc-nxp_RF.conf|4dd4962f79408d97331586bb11f741856a1b66f8
+vendor/etc/vintf/manifest/nxp.android.hardware.nfc@1.2-service.xml|07d05eedf2f8d102f92825802b90ac1365ec6418
+vendor/firmware/nfc/libsn100u_fw.so|443e58246dd5b9b55bcb99fe5a2855493eb0c5a2
+vendor/lib64/nfc_nci_nxpsn.so|82a8ba0733f3946a424682d256585f1388c4817a|0e8480669098f2337aa2e5fcc17748e3de2c3386
+vendor/lib64/vendor.samsung.hardware.nfc@2.0.so|aebc0689a0f5c18023910daa484bf0746b6d33e6
+
 # SAMSUNG_SLSI_FIRMWARE
 vendor/firmware/dbmd8_va_asrp_fw.bin
 vendor/firmware/dbmd8_va_fw.bin

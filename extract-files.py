@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+from extract_utils.fixups_blob import blob_fixup
 from extract_utils.fixups_lib import (
     lib_fixups,
 )
@@ -21,6 +22,15 @@ namespace_imports = [
 module = ExtractUtilsModule(
     'gtact4prowifi',
     'samsung',
+    blob_fixups={
+        # Lineage starts the service through INfc. ISehNfc is registered by the
+        # same process, but has no framework client or HIDL source in this build.
+        'vendor/etc/init/nxp.android.hardware.nfc@1.2-service.rc': blob_fixup().regex_replace(
+            r'(?m)^    interface vendor\.samsung\.hardware\.nfc@2\.0::ISehNfc default\n', ''
+        ),
+        # The stock NFC HAL imports the pre-template android::base::Trim ABI.
+        'vendor/lib64/nfc_nci_nxpsn.so': blob_fixup().add_needed('libbase_shim.so'),
+    },
     lib_fixups=lib_fixups,
     namespace_imports=namespace_imports,
 )
