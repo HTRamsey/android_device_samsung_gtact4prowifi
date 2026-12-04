@@ -15,10 +15,10 @@ device/samsung/gtact4prowifi/prepare-kernel.sh "$PWD" \
 
 The script uses Bash, GNU tar and coreutils, patch, unzip, lz4, Python 3, and the checkout's AOSP boot image unpacker. It applies the Samsung update and the SM7325 host-tool fix for BoringSSL, then extracts the two concatenated device trees from stock `vendor_boot`. It verifies the source archive and DTB checksums before installing the inputs under `kernel/samsung/gtact4prowifi`.
 
-For the LineageOS 24 system build, clone the port alongside the prepared Samsung source. The build selects this checkout when the `lineage` directory exists. A checkout containing only the prepared Samsung source builds the original recovery. Use fresh kernel intermediates when switching between the two.
+For the LineageOS 24 system build, clone the tablet kernel alongside the prepared Samsung source. The r4 Wi-Fi build uses `sm-t630-r4-usb-poll` at `41869a4c38d101634befd405cbcd00982a023d2f`, which includes the BPF backport Android needs and the tested USB fix. The build selects this checkout when the `lineage` directory exists. A checkout containing only the prepared Samsung source builds the original recovery. Use fresh kernel intermediates when switching between the two.
 
 ```sh
-git clone -b sm-t630-fcm7 /path/to/sm-t630-kernel.bundle kernel/samsung/gtact4prowifi/lineage
+git clone -b sm-t630-r4-usb-poll /path/to/sm-t630-kernel.bundle kernel/samsung/gtact4prowifi/lineage
 ```
 
 The kernel build selects Android Clang 11.0.2 (`r383902b1`). If the checkout does not already contain that toolchain, extract the AOSP archive into `prebuilts/clang/host/linux-x86/clang-r383902b1/` with `bin/clang` directly under that directory. [AOSP compiler archive](https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android11-qpr3-release/clang-r383902b1.tar.gz)

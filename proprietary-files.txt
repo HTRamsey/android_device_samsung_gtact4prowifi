@@ -31,6 +31,10 @@ vendor/etc/audconf/OPEN/workspaceFile.qwsp
 
 # Bluetooth firmware
 vendor/firmware/bt_nvm_loading.xml
+vendor/firmware/hpbtfw10.tlv|fb8c857569f3bb345487dbb0fcba40782128203b
+vendor/firmware/hpnv10.b18|26f1d53ea5b3f6ea390da6979002b18cfa222028
+vendor/firmware/hpnv10.b3f|e880435f34e05d8bffc0b1663e36b35a1859fb7d
+vendor/firmware/hpnv10.bin|62d9fae05940517abe713e89100ce511fc7107fc
 
 # Camera
 vendor/lib64/camera/components/com.qti.camx.chiiqutils.so
@@ -134,6 +138,14 @@ vendor/lib64/com.qti.feature2.stub.so
 vendor/lib64/com.qti.feature2.swmf.so
 vendor/lib64/libsec2qc_conversion.so
 
+# Fingerprint backend for the Samsung AIDL service
+vendor/lib64/libbauthserver.so|f3bd83abe5aeae2483fe098702d146e35444c601
+vendor/lib64/libbauthtzcommon.so|e7f0db968ba71cf818eb045c910e15a681049dcd
+vendor/lib64/libegis_fp_normal_sensor_test.so|1669383a4c88f0fcdd9cf32bc1208e7e3dd480db
+vendor/lib64/libgf_in_system_lib.so|060966d656fb20a6cdac7c9cd4e69f2120343951
+vendor/lib64/libqfp_sensortest.so|f94316965541a920defe2660964d026d02792819
+vendor/lib64/libsynaFpSensorTestNwd.so|222bb90c3860684a3c86bb85c8e2cf7c457a0939
+
 # HotwordEnrollment
 product/priv-app/HotwordEnrollmentOKGoogleEx4TL3210/HotwordEnrollmentOKGoogleEx4TL3210.apk
 product/priv-app/HotwordEnrollmentXGoogleEx4TL3210/HotwordEnrollmentXGoogleEx4TL3210.apk
@@ -181,6 +193,9 @@ vendor/firmware_mnt/image/yupik_ipa_fws.b02:recovery/root/vendor/firmware/yupik_
 vendor/firmware_mnt/image/yupik_ipa_fws.b03:recovery/root/vendor/firmware/yupik_ipa_fws.b03|c07cfef57f8f694b4cee41e78700614efbedf2bc
 vendor/firmware_mnt/image/yupik_ipa_fws.b04:recovery/root/vendor/firmware/yupik_ipa_fws.b04|7aa0ec649f20af523f21c6e19014987f86f18dff
 vendor/firmware_mnt/image/yupik_ipa_fws.mdt:recovery/root/vendor/firmware/yupik_ipa_fws.mdt|9f6b1e503480268d08672625caaa60b46336d104
+
+# Wi-Fi-only hardware features
+vendor/etc/permissions/vendor.samsung.hardware.telephony.remove_gsm_cdma.xml|bf2172ac1ea5a2aa7e3ef344f91157d0e4ae4d17
 
 # Wi-Fi firmware and board data
 vendor/firmware/qca6490/amss.bin|b4ba38f47c7f69e7494f33c5957fc9a0781589fd
