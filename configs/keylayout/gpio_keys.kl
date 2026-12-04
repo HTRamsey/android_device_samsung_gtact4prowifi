@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+
+key 115   VOLUME_UP
+key 158   BACK
+key 172   HOME
+key 252   MACRO_1
+key 254   APP_SWITCH
