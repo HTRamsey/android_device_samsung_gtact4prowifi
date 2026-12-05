@@ -1,0 +1,72 @@
+--- a/bpf/headers/include/bpf/KernelUtils.h
++++ b/bpf/headers/include/bpf/KernelUtils.h
+@@ -28,7 +28,7 @@
+
+ #define KVER(a, b, c) (((a) << 24) + ((b) << 16) + (c))
+
+-static inline unsigned uncachedKernelVersion() {
++static inline unsigned uncachedKernelVersion(bool useOverride = true) {
+     struct utsname buf;
+     if (uname(&buf)) abort();
+
+@@ -36,7 +36,7 @@
+     unsigned kver_minor = 0;
+     unsigned kver_sub = 0;
+     char kver_override[PROP_VALUE_MAX];
+-    int kver_override_len = __system_property_get("ro.bpf.kver_override", kver_override);
++    int kver_override_len = useOverride ? __system_property_get("ro.bpf.kver_override", kver_override) : 0;
+     if (sscanf(kver_override_len > 0 ? kver_override : buf.release, "%u.%u.%u",
+                &kver_major, &kver_minor, &kver_sub) < 2) abort();
+     return KVER(kver_major, kver_minor, kver_sub);
+--- a/bpf/headers/include/bpf/BpfMap.h
++++ b/bpf/headers/include/bpf/BpfMap.h
+@@ -178,6 +178,14 @@
+     static_assert(BATCHSIZE >= 15, "consider Key/Value size, whether incr mem limit, "
+                                     "decr batch req");
+     static_assert(BATCHSIZE * sizeof(Key) + BATCHSIZE * sizeof(Value) <= 16384);
++
++    // The loader version override can describe a partial backport. Batch lookups
++    // need the running kernel's batch API even when newer BPF programs can load.
++    static bool canUseBatchLookup() {
++        static const bool supported = isAtLeastKernelVersion(5, 10) &&
++                uncachedKernelVersion(/*useOverride=*/false) >= KVER(5, 10, 0);
++        return supported;
++    }
+
+     Result<void> doBulkLookupAndMaybeDelete(bool del, const function<void(const Key &, const Value &)> &f) const {
+         union { Key k; uint32_t nr; } batch;
+@@ -233,7 +241,7 @@
+     // Does not allow early termination (via f erroring out) - may be implemented with bulk api
+     Result<void> forAll(const function<void(const Key &)> &f) const {
+         // No kernel bpfmap bulk lookup api which doesn't return both keys & values.
+-        if (isAtLeastKernelVersion(5, 10)) return doBulkLookupAndMaybeDelete(/*delete*/ false,
++        if (canUseBatchLookup()) return doBulkLookupAndMaybeDelete(/*delete*/ false,
+             [&f](const Key &key, const Value &) {
+                 f(key);
+             }
+@@ -263,7 +271,7 @@
+
+     // Does not allow early termination (via f erroring out) - maybe implemented with bulk api
+     Result<void> forAll(const function<void(const Key &, const Value &)> &f) const {
+-        if (isAtLeastKernelVersion(5, 10)) return doBulkLookupAndMaybeDelete(/*delete*/ false, f);
++        if (canUseBatchLookup()) return doBulkLookupAndMaybeDelete(/*delete*/ false, f);
+         return iterate(
+             [&f](const Key &key, const Value &value) -> Result<void> {
+                 f(key, value);
+@@ -404,6 +412,7 @@
+ class BpfMap : public BpfMapRW<Key, Value> {
+   protected:
+     using BpfMapRW<Key, Value>::mMapFd;
++    using BpfMapRW<Key, Value>::canUseBatchLookup;
+     using BpfMapRW<Key, Value>::doBulkLookupAndMaybeDelete;
+
+   public:
+@@ -462,7 +471,7 @@
+
+     // Does not allow early termination (via f erroring out) - maybe implemented with bulk api
+     Result<void> consume(const std::function<void(const Key&, const Value&)>& f) {
+-        if (isAtLeastKernelVersion(5, 10)) return doBulkLookupAndMaybeDelete(/*delete*/true, f);
++        if (canUseBatchLookup()) return doBulkLookupAndMaybeDelete(/*delete*/true, f);
+         Result<Key> curKey = getFirstKey();
+         while (curKey.ok()) {
+             const Result<Key> &nextKey = getNextKey(curKey.value());

@@ -38,6 +38,14 @@ PYTHONPATH=tools/extract-utils python3 device/samsung/gtact4prowifi/extract-file
 
 This generates `vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk` and its Soong modules. The 5.4.302 kernel builds the QCA6490 Wi-Fi driver and four RMNET modules from source. The 5.4.274 kernel uses the corresponding Samsung binaries. Recovery uses seven modules built from the T630 kernel source and the STM touchscreen firmware from the stock vendor partition.
 
+## Android network statistics
+
+For a system build with the tablet's 5.4 kernel, apply the following patch once from the Android checkout root. The tablet advertises backported BPF features to the Android loader. Its kernel still needs single-entry map reads for per-app traffic counters. The patch checks the running kernel release before selecting batch reads.
+
+```sh
+git -C packages/modules/Connectivity apply "$PWD/device/samsung/gtact4prowifi/connectivity/bpf-map-batch-kernel-version.patch"
+```
+
 ## Build recovery
 
 Sync the repositories in `device/samsung/sm7325-common/lineage.dependencies` at their listed paths. On a fresh LineageOS 24 checkout, apply these patches once from the Android checkout root. They let recovery and Android mount exFAT cards through Samsung's built-in `sdfat` driver and make the OTA abort if it cannot write a raw boot image.
