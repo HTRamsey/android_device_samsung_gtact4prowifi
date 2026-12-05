@@ -13,6 +13,7 @@ import (
 var (
 	timestamp     = regexp.MustCompile(`\[\s*([0-9]{1,8}\.[0-9]{1,9})\]`)
 	kernelVersion = regexp.MustCompile(`Linux version ([0-9][A-Za-z0-9.+_-]{2,85})`)
+	watchdogPet   = regexp.MustCompile(`\bbark snapshot ns: (pet=[0-9]{1,20} fired=[0-9]{1,20} started=[0-9]{1,20} ping=[01] pending=[[:xdigit:]]{1,8}(?:,[[:xdigit:]]{8}){0,7} freeze=[01])[[:space:]]*$`)
 	service       = regexp.MustCompile(`(?i)\b(?:starting service|service) '([a-zA-Z0-9_.@:-]{1,90})'([^\n]{0,160})`)
 	exitStatus    = regexp.MustCompile(`(?i)(?:exited with status|(?:killed by |received )?signal) ([0-9]{1,3})`)
 	critical      = regexp.MustCompile(`(?i)\bService '?([a-z0-9_.@:-]{1,90})'? has 'reboot_on_failure'`)
@@ -81,6 +82,9 @@ type kernelFault struct {
 }
 
 func (e *evidence) kernelLine(s string) {
+	if snapshot := match(watchdogPet, s); snapshot != "" {
+		e.add("watchdog pet (ns)", match(timestamp, s), snapshot)
+	}
 	low := strings.ToLower(s)
 	if strings.Contains(low, "kernel panic - not syncing") || strings.Contains(low, "---[ end trace") ||
 		strings.Contains(low, "smp: stopping") || kernelVersion.MatchString(s) {

@@ -12,6 +12,33 @@ import (
 	"testing"
 )
 
+func TestWatchdogPetSnapshot(t *testing.T) {
+	const header = "<6>[ 192.650542] qcom-wdt: bark snapshot ns: "
+	const fields = "pet=192000000000 fired=191900000000 started=191930000000 ping=1 pending=05 freeze=0"
+	kmsg := filepath.Join(t.TempDir(), "console-ramoops-0")
+	for _, tc := range []struct {
+		fields string
+		valid  bool
+	}{
+		{fields, true},
+		{strings.ReplaceAll(fields, "pending=05", "pending=0"), true},
+		{strings.ReplaceAll(fields, "pending=05", "pending=1,00000005"), true},
+		{strings.ReplaceAll(fields, "pending=05", "pending=oops"), false},
+		{fields + " unrelated-content", false},
+	} {
+		if err := os.WriteFile(kmsg, []byte(header+tc.fields+"\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		lines, _, _ := collectFile(kmsg)
+		want := "watchdog pet (ns) | 192.650542 " + tc.fields
+		got := strings.Join(lines, "\n")
+		if strings.Contains(got, "watchdog pet (ns) |") != tc.valid ||
+			(tc.valid && !strings.Contains(got, want)) || strings.Contains(got, "unrelated-content") {
+			t.Errorf("unexpected report for %q: %s", tc.fields, got)
+		}
+	}
+}
+
 func TestEvents(t *testing.T) {
 	var e evidence
 	for _, line := range []string{

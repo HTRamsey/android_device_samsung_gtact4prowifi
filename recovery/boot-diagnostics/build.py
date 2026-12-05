@@ -18,6 +18,7 @@ variant.add_argument("--startup", dest="package_name", action="store_const", con
 variant.add_argument("--identify-startup", dest="package_name", action="store_const", const="00-T630-READ-STARTUP.zip")
 variant.add_argument("--framework", dest="package_name", action="store_const", const="01-T630-READ-FRAMEWORK.zip")
 variant.add_argument("--watchdog", dest="package_name", action="store_const", const="02-T630-READ-WATCHDOG.zip")
+variant.add_argument("--kernel-watchdog", dest="package_name", action="store_const", const="SM-T630-read-watchdog-snapshot.zip")
 variant.add_argument("--live", dest="package_name", action="store_const", const="03-T630-READ-LIVE.zip")
 variant.add_argument("--install-check", dest="package_name", action="store_const", const="04-T630-CHECK-INSTALL.zip")
 variant.add_argument("--camera-init", dest="package_name", action="store_const", const="05-T630-CAMERA-INIT.zip")
