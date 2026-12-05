@@ -1,3 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 genfscon sdfat / u:object_r:exfat:s0
+
+# The input number is assigned at probe time. Match the tablet's STM controller.
+genfscon sysfs /devices/platform/soc/a94000.i2c/i2c-23/23-0049/input/ u:object_r:sysfs_power_writable:s0
