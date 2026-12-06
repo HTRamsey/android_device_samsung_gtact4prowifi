@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"compress/flate"
 	"encoding/binary"
 	"io"
 	"os"
@@ -10,6 +11,82 @@ import (
 	"strings"
 	"testing"
 )
+
+func TestWatchdogTimerReport(t *testing.T) {
+	const timer = "Watchdog pet_timer on cpu 2, expires = 0xffffaa11, jiffies = 0xffffac01"
+	const header = "<6>[   50.411048]I[0:     private-task:    0] qcom-wdt: "
+	const snapshot = "bark snapshot ns: pet=38368274074 fired=38368102824 started=38368171001 ping=1 pending=00 freeze=0"
+	data := strings.Join([]string{
+		"[ 0.000000] Linux version 5.4.302-qgki (private-host)",
+		header + snapshot, header + timer, header + "failed to stop secondary CPUs 0,2",
+		header + timer + " private-text", header + strings.Replace(timer, "cpu 2", "cpu 8", 1),
+		header + "user-provided private-text",
+	}, "\n")
+	rows, hint := watchdogTimerRecords([]byte(data))
+	if len(rows) != 4 || hint != "50.411048 "+timer || rows[1] != "50.411048 "+snapshot ||
+		rows[2] != hint || rows[3] != "50.411048 failed to stop secondary CPUs 0,2" ||
+		strings.Contains(strings.Join(rows, "\n"), "private") {
+		t.Fatalf("unexpected records %v or hint %q", rows, hint)
+	}
+	rows, hint = watchdogTimerRecords([]byte(data + "\n[ 0.000000] Linux version 5.4.302-qgki"))
+	if len(rows) != 5 || hint != "" {
+		t.Fatalf("stale timer across boots: %v, hint %q", rows, hint)
+	}
+	missing := strings.Replace(timer, "cpu 2", "cpu -1", 1)
+	rows, hint = watchdogTimerRecords([]byte(header + missing))
+	if len(rows) != 1 || hint != "50.411048 "+missing {
+		t.Fatalf("kernel timer search result missing: %v", rows)
+	}
+}
+
+func TestCompressedWatchdogTimer(t *testing.T) {
+	prev := packageName
+	packageName = watchdogTimerPackage
+	t.Cleanup(func() { packageName = prev })
+	dir := t.TempDir()
+	path := filepath.Join(dir, "dmesg-ramoops-0.enc.z")
+	const timer = "Watchdog pet_timer on cpu -1, expires = 0x1234, jiffies = 0x5678"
+	var encoded bytes.Buffer
+	z, err := flate.NewWriter(&encoded, flate.BestSpeed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Linux appends ECC notices outside the compressed record.
+	_, _ = io.WriteString(z, "[ 50.41105] private-name: "+timer+"\n")
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	encoded.WriteString("ECC: private-trailer")
+	if err := os.WriteFile(path, encoded.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	rows, _, ok := collectFile(path)
+	if !ok || !strings.Contains(strings.Join(rows, "\n"), timer) || strings.Contains(strings.Join(rows, "\n"), "private") {
+		t.Fatalf("unexpected decompression result %v", rows)
+	}
+	if err := os.WriteFile(path, []byte{0xff}, 0600); err != nil {
+		t.Fatal(err)
+	}
+	rows, _, ok = collectFile(path)
+	if ok || !strings.Contains(strings.Join(rows, "\n"), "Could not decode") {
+		t.Fatalf("corrupt DEFLATE result %v", rows)
+	}
+	encoded.Reset()
+	z.Reset(&encoded)
+	if _, err := z.Write(bytes.Repeat([]byte{'x'}, (8<<20)+1)); err != nil {
+		t.Fatal(err)
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, encoded.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	rows, _, ok = collectFile(path)
+	if ok || !strings.Contains(strings.Join(rows, "\n"), "Expanded dmesg exceeds") {
+		t.Fatalf("oversized expansion result %v", rows)
+	}
+}
 
 func lengthField(number byte, data []byte) []byte {
 	return append(binary.AppendUvarint([]byte{number<<3 | 2}, uint64(len(data))), data...)

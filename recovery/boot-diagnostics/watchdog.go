@@ -2,6 +2,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -13,6 +14,40 @@ import (
 	"strings"
 	"syscall"
 )
+
+// The timer's owner and deadline are printed after the secondary CPU stop
+// attempt. Preserve the timestamps and boot boundaries in their original order.
+var wdtTimer = regexp.MustCompile(`\b(Watchdog pet_timer on cpu (?:-1|[0-7]), expires = 0x[[:xdigit:]]{1,16}, jiffies = 0x[[:xdigit:]]{1,16})\s*$`)
+var wdtContext = regexp.MustCompile(`\b(QCOM Apps Watchdog bark! Now = [0-9]{1,8}\.[0-9]{1,9}|Causing a QCOM Apps Watchdog bite!|(?:SMP: )?failed to stop secondary CPUs [0-7,-]{1,20}|cpu alive mask from last pet [[:xdigit:],]{1,20})\s*$`)
+
+func watchdogTimerRecords(data []byte) (records []string, lastTimer string) {
+	for len(data) > 0 {
+		line, rest, _ := bytes.Cut(data, []byte{'\n'})
+		data = rest
+		if len(line) > 16384 {
+			continue
+		}
+		s := string(line)
+		when := match(timestamp, s)
+		if when == "" {
+			continue
+		}
+		if version := match(kernelVersion, s); version != "" {
+			records = append(records, when+" Linux version "+version)
+			lastTimer = ""
+			continue
+		}
+		if timer := match(wdtTimer, s); timer != "" {
+			lastTimer = when + " " + timer
+			records = append(records, lastTimer)
+		} else if snapshot := match(watchdogPet, s); snapshot != "" {
+			records = append(records, when+" bark snapshot ns: "+snapshot)
+		} else if context := match(wdtContext, s); context != "" {
+			records = append(records, when+" "+context)
+		}
+	}
+	return records, lastTimer
+}
 
 // Read only fields of the wire types used by critical_event_log.proto.
 // Length-delimited fields outside the requested watchdog messages stay opaque.

@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"compress/flate"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -17,6 +18,8 @@ import (
 )
 
 var packageName = "SM-T630-r4-boot-report.zip"
+
+const watchdogTimerPackage = "SM-T630-read-watchdog-timer.zip"
 
 const cameraInitPackage = "05-T630-CAMERA-INIT.zip"
 const cameraResultPackage = "06-T630-CAMERA-RESULT.zip"
@@ -106,9 +109,34 @@ func collectFile(path string) ([]string, []string, bool) {
 		return []string{"Read failed."}, nil, false
 	}
 	meta := []string{fmt.Sprintf("Read %d bytes.", min(len(data), limit))}
+	// The SM-T630 pstore backend uses raw DEFLATE. Recovery exposes the
+	// .enc.z suffix when the kernel leaves a dmesg record compressed.
+	if name := filepath.Base(path); strings.HasPrefix(name, "dmesg-ramoops-") && strings.HasSuffix(name, ".enc.z") {
+		if len(data) > limit {
+			return append(meta, "Compressed dmesg exceeds the input limit."), nil, false
+		}
+		decoder := flate.NewReader(bytes.NewReader(data))
+		data, err = io.ReadAll(io.LimitReader(decoder, limit+1))
+		decoder.Close()
+		if err != nil {
+			return append(meta, "Could not decode the compressed dmesg record."), nil, false
+		}
+		if len(data) > limit {
+			return append(meta, "Expanded dmesg exceeds the input limit."), nil, false
+		}
+		meta = append(meta, fmt.Sprintf("Decoded %d bytes of kernel log.", len(data)))
+	}
 	if len(data) > limit {
 		data = data[:limit]
 		meta = append(meta, "Input limit reached; later records may be missing.")
+	}
+	if packageName == watchdogTimerPackage {
+		records, timer := watchdogTimerRecords(data)
+		var hints []string
+		if timer != "" {
+			hints = append(hints, timer)
+		}
+		return append(meta, records...), hints, len(records) != 0
 	}
 	e := evidence{frameworkDetail: packageName == frameworkPackage || packageName == watchdogPackage || liveDetails(), cameraDetail: packageName == watchdogPackage || liveDetails()}
 	if filepath.Base(path) == "last_install" {
@@ -224,21 +252,29 @@ func run(ui io.Writer, selected string) error {
 	say("Collecting previous boot evidence for SM-T630")
 	var b strings.Builder
 	fmt.Fprintln(&b, "SM-T630 first-boot evidence, format 3")
-	fmt.Fprintln(&b, "Installed boot partition:", installedBoot("/dev/block/by-name/boot"))
+	if packageName != watchdogTimerPackage {
+		fmt.Fprintln(&b, "Installed boot partition:", installedBoot("/dev/block/by-name/boot"))
+	}
 	if r := getprop("ro.boot.bootreason"); reasonToken.MatchString(r) {
 		fmt.Fprintln(&b, "Bootloader reason for the current recovery boot:", r)
 	}
 	fmt.Fprintln(&b, "Each log is separate. Samsung last_kmsg may include several boots. Missing milestones do not prove failure.")
 	var hints []string
 	found := false
-	const resetInfo = "/sys/class/sec/sec_hw_param/extra_info"
-	if raw, err := os.ReadFile(resetInfo); err == nil {
-		fmt.Fprintln(&b, "\nSource:", resetInfo, "(may describe an older reset)")
-		for _, line := range samsungReset(raw) {
-			fmt.Fprintln(&b, line)
+	sources := []string{"/sys/fs/pstore/console-ramoops*", "/sys/fs/pstore/dmesg-ramoops*"}
+	if packageName == watchdogTimerPackage {
+		sources = append(sources, "/proc/last_kmsg")
+	} else {
+		const resetInfo = "/sys/class/sec/sec_hw_param/extra_info"
+		if raw, err := os.ReadFile(resetInfo); err == nil {
+			fmt.Fprintln(&b, "\nSource:", resetInfo, "(may describe an older reset)")
+			for _, line := range samsungReset(raw) {
+				fmt.Fprintln(&b, line)
+			}
 		}
+		sources = append(sources, "/sys/fs/pstore/pmsg-ramoops*", "/proc/last_kmsg", "/cache/recovery/last_install")
 	}
-	for _, pattern := range []string{"/sys/fs/pstore/console-ramoops*", "/sys/fs/pstore/dmesg-ramoops*", "/sys/fs/pstore/pmsg-ramoops*", "/proc/last_kmsg", "/cache/recovery/last_install"} {
+	for _, pattern := range sources {
 		paths, _ := filepath.Glob(pattern)
 		if len(paths) == 0 {
 			fmt.Fprintln(&b, "\nUnavailable:", pattern)
