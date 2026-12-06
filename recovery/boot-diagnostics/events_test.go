@@ -39,6 +39,34 @@ func TestWatchdogPetSnapshot(t *testing.T) {
 	}
 }
 
+func TestRPMhTimeoutRecords(t *testing.T) {
+	lines := []string{
+		"RSC:apps_rsc",
+		"Request: tcs-in-use:YES active_tcs=YES(2) state=2 wait_for_compl=0]",
+		"TCS=0 [ctrlr-sts:IDLE amc-mode:0x1010000 irq-sts:COMPLETED irq-enabled:1]",
+		"CMD=1 [addr=0x50004 data=0x628a9fb9 hdr=0x10108 sts=0x10101 enabled=1]",
+		"HW IRQ 37: pending=0 active=-22 masked=0 affinity=0 online=0-7",
+		"HW IRQ 37: pending=1 active=0 masked=1 affinity= online=0,4-7",
+		"Software completion done=0",
+		"Requested responses outstanding: accelerator mask=0x20 { BUS }",
+	}
+	var e evidence
+	for _, line := range lines {
+		e.kernelLine("[ 13.280104] qcom_rpmh " + line)
+	}
+	e.kernelLine("[ 13.280113] qcom_rpmh Software completion done=1 unrelated field")
+	e.kernelLine("[ 13.280119] unrelated driver: Software completion done=1")
+	got := e.lines()
+	if len(got) != len(lines) {
+		t.Fatalf("unexpected records %v", got)
+	}
+	for i, line := range lines {
+		if got[i] != "RPMh | 13.280104 "+line {
+			t.Errorf("unexpected record %q", got[i])
+		}
+	}
+}
+
 func TestEvents(t *testing.T) {
 	var e evidence
 	for _, line := range []string{

@@ -81,7 +81,24 @@ type kernelFault struct {
 	stack                                 []string
 }
 
+// Keep only the fields printed by the RPMh timeout diagnostic. A negative
+// interrupt-controller result is an errno, and differs from a zero state.
+var rpmhRecord = regexp.MustCompile(`\b(` +
+	`RSC:(?:apps_rsc|apps-rsc)|` +
+	`Request: tcs-in-use:(?:YES|NO) active_tcs=(?:YES|NO)\([0-9]+\) state=[0-9]+ wait_for_compl=[01]\]|` +
+	`TCS=[0-9]+ \[ctrlr-sts:(?:IDLE|BUSY) amc-mode:0x[[:xdigit:]]+ irq-sts:(?:COMPLETED|PENDING)(?: irq-enabled:[01])?\]|` +
+	`CMD=[0-9]+ \[addr=0x[[:xdigit:]]+ data=0x[[:xdigit:]]+ hdr=0x[[:xdigit:]]+ sts=0x[[:xdigit:]]+ enabled=1\]|` +
+	`HW IRQ [0-9]+: pending=-?[0-9]+ active=-?[0-9]+ masked=-?[0-9]+ affinity=[0-9,-]* online=[0-9,-]+|` +
+	`Software completion done=[01]|` +
+	`Requested responses outstanding: accelerator mask=0x[[:xdigit:]]+ \{ [A-Z0-9 ]*\}` +
+	`)[[:space:]]*$`)
+
 func (e *evidence) kernelLine(s string) {
+	if strings.Contains(s, "qcom_rpmh") {
+		if row := match(rpmhRecord, s); row != "" {
+			e.add("RPMh", match(timestamp, s), row)
+		}
+	}
 	if snapshot := match(watchdogPet, s); snapshot != "" {
 		e.add("watchdog pet (ns)", match(timestamp, s), snapshot)
 	}
