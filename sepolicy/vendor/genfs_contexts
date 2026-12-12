@@ -4,3 +4,19 @@ genfscon sdfat / u:object_r:exfat:s0
 
 # The input number is assigned at probe time. Match the tablet's STM controller.
 genfscon sysfs /devices/platform/soc/a94000.i2c/i2c-23/23-0049/input/ u:object_r:sysfs_power_writable:s0
+
+# Wakeup sources the common tree does not label for this tablet's hardware.
+genfscon sysfs /devices/platform/soc/0.gw3x/wakeup/ u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/4080000.qcom,mss/subsys2/wakeup/ u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/a300000.qcom,turing/subsys4/wakeup/ u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/ae90000.qcom,dp_display/wakeup/ u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/990000.i2c/i2c-21/21-0056/wakeup/ u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/98c000.i2c/i2c-20/20-0066/wakeup/ u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/98c000.i2c/i2c-20/20-0066/max77705-charger/wakeup/ u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/98c000.i2c/i2c-20/20-0066/max77705-fuelgauge/wakeup/ u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/98c000.i2c/i2c-20/20-0066/max77705-usbc/wakeup/ u:object_r:sysfs_wakeup:s0
+# A power supply's wakeup source sits directly in its directory, as wakeupNN.
+genfscon sysfs /devices/platform/soc/98c000.i2c/i2c-20/20-0066/max77705-charger/power_supply/max77705-charger/ u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/98c000.i2c/i2c-20/20-0066/max77705-charger/power_supply/max77705-otg/ u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/98c000.i2c/i2c-20/20-0066/max77705-fuelgauge/power_supply/max77705-fuelgauge/ u:object_r:sysfs_wakeup:s0
+
