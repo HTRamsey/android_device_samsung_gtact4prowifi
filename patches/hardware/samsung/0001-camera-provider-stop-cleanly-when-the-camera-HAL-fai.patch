@@ -1,0 +1,47 @@
+From 0069f60621fb6551410d50821feffe293fe13ecd Mon Sep 17 00:00:00 2001
+From: Holden Ramsey <htramsey98@gmail.com>
+Date: Mon, 14 Dec 2026 01:52:13 -0500
+Subject: [PATCH] camera: provider: stop cleanly when the camera HAL fails to
+ start
+
+Log which camera ID failed and the HAL's error code, and exit instead of
+registering a provider that has no working HAL behind it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: Ia780cde6b44ef4c6c44d830666b3a5d1cc630563
+---
+ aidl/camera/provider/CameraProvider.cpp | 2 +-
+ aidl/camera/provider/service.cpp        | 4 ++++
+ 2 files changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/aidl/camera/provider/CameraProvider.cpp b/aidl/camera/provider/CameraProvider.cpp
+index 0a71cdb..7e8edcd 100644
+--- a/aidl/camera/provider/CameraProvider.cpp
++++ b/aidl/camera/provider/CameraProvider.cpp
+@@ -162,7 +162,7 @@ bool CameraProvider::initCamera(int id) {
+     struct camera_info info;
+     auto rc = mModule->getCameraInfo(id, &info);
+     if (rc != NO_ERROR) {
+-        ALOGE("%s: Camera info query failed!", __func__);
++        ALOGE("%s: Camera info query failed for ID %d: %d", __func__, id, rc);
+         return true;
+     }
+ 
+diff --git a/aidl/camera/provider/service.cpp b/aidl/camera/provider/service.cpp
+index 6546802..884913d 100644
+--- a/aidl/camera/provider/service.cpp
++++ b/aidl/camera/provider/service.cpp
+@@ -38,6 +38,10 @@ int main() {
+     ABinderProcess_startThreadPool();
+ 
+     std::shared_ptr<CameraProvider> defaultProvider = ndk::SharedRefBase::make<CameraProvider>();
++    if (defaultProvider->isInitFailed()) {
++        ALOGE("Camera HAL initialization failed; skipping provider registration.");
++        return EXIT_FAILURE;
++    }
+     const std::string serviceName = std::string(CameraProvider::descriptor) + "/internal/0";
+ 
+     binder_exception_t ret =
+-- 
+2.43.0
+

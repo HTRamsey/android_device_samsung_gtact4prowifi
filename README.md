@@ -46,6 +46,16 @@ For a system build with the tablet's 5.4 kernel, apply the following patch once 
 git -C packages/modules/Connectivity apply "$PWD/device/samsung/gtact4prowifi/connectivity/bpf-map-batch-kernel-version.patch"
 ```
 
+## Android source patches
+
+The port also changes four Android projects. Recovery and vold mount exFAT media through Samsung's sdfat driver, releasetools checks the result of raw image writes, and the camera provider exits cleanly when the camera HAL fails to start. Apply each patch once from the Android checkout root.
+
+```sh
+for p in bootable/recovery system/vold build/make hardware/samsung; do
+    git -C "$p" am "$PWD"/device/samsung/gtact4prowifi/patches/"$p"/*.patch
+done
+```
+
 ## Build recovery
 
 Sync the repositories in `device/samsung/sm7325-common/lineage.dependencies` at their listed paths. On a fresh LineageOS 24 checkout, apply these patches once from the Android checkout root. They let recovery and Android mount exFAT cards through Samsung's built-in `sdfat` driver and make the OTA abort if it cannot write a raw boot image.
