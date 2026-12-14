@@ -1,0 +1,51 @@
+From c8155bf3c7949fef0efca5a5d6d61dcc5d287f7c Mon Sep 17 00:00:00 2001
+From: Holden Ramsey <htramsey98@gmail.com>
+Date: Mon, 14 Dec 2026 02:48:49 -0500
+Subject: [PATCH] camera: provider: ignore SIGPIPE from the HAL's RIL
+ connection
+
+Samsung's camera HAL asks rild for the radio band over its
+@VND_Multiclient socket when a camera opens. rild closes connections from
+processes outside its allowlist, which names Samsung's stock provider
+binary, so it drops this one a few milliseconds after accepting it. When
+the close wins the race with the HAL's first write, SIGPIPE kills the
+whole provider and stream configuration fails with Broken pipe.
+
+Ignore SIGPIPE so that write fails with EPIPE and the camera keeps
+working without the band information.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I0504d1face7f854cc01ceda72a4b5f251713468b
+---
+ aidl/camera/provider/service.cpp | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/aidl/camera/provider/service.cpp b/aidl/camera/provider/service.cpp
+index 884913d..8e56fdc 100644
+--- a/aidl/camera/provider/service.cpp
++++ b/aidl/camera/provider/service.cpp
+@@ -24,6 +24,8 @@
+ #include <android/binder_process.h>
+ #include <log/log.h>
+ 
++#include <csignal>
++
+ using ::android::hardware::camera::provider::implementation::CameraProvider;
+ 
+ namespace {
+@@ -34,6 +36,12 @@ const int HWBINDER_THREAD_COUNT = 6;
+ int main() {
+     ALOGI("CameraProvider: samsung service is starting.");
+ 
++    // Samsung's camera HAL asks the RIL for the radio band over a socket.
++    // rild closes connections from clients that are not on its allowlist,
++    // which may happen before the HAL's first write. Let that write fail with
++    // EPIPE instead of SIGPIPE killing the whole provider.
++    signal(SIGPIPE, SIG_IGN);
++
+     ABinderProcess_setThreadPoolMaxThreadCount(HWBINDER_THREAD_COUNT);
+     ABinderProcess_startThreadPool();
+ 
+-- 
+2.43.0
+

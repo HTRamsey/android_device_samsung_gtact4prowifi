@@ -48,7 +48,7 @@ git -C packages/modules/Connectivity apply "$PWD/device/samsung/gtact4prowifi/co
 
 ## Android source patches
 
-The port also changes four Android projects. Recovery and vold mount exFAT media through Samsung's sdfat driver, releasetools checks the result of raw image writes, and the camera provider exits cleanly when the camera HAL fails to start. Apply each patch once from the Android checkout root.
+The port also changes four Android projects. Recovery and vold mount exFAT media through Samsung's sdfat driver, releasetools checks the result of raw image writes, and the camera provider exits cleanly when the camera HAL fails to start and survives rild closing the HAL's radio band query. Apply each patch once from the Android checkout root.
 
 ```sh
 for p in bootable/recovery system/vold build/make hardware/samsung; do
