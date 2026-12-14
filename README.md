@@ -1,13 +1,13 @@
 # Galaxy Tab Active4 Pro Wi-Fi (SM-T630)
 
-This LineageOS 24.0 device tree uses vendor files from Samsung build `T630XXSBDZK4` and the stock device tree from `T630XXSBDZH5`. The two builds' main device trees are identical; they differ only in a build stamp. It builds the SM-T630 port of LineageOS's SM7325 Linux 5.4 kernel.
+This LineageOS 24.0 device tree targets Samsung build `T630XXSBDZK4`: its vendor files come from that firmware, and the tablet should run its bootloader and modem. It builds the SM-T630 port of LineageOS's SM7325 Linux 5.4 kernel.
 
 ## Prepare the kernel inputs
 
-Place this tree at `device/samsung/gtact4prowifi` in a LineageOS checkout. From the checkout root, run the following command with the original Samsung `T630XXSBDZH5` AP archive.
+Place this tree at `device/samsung/gtact4prowifi` in a LineageOS checkout. From the checkout root, run the following command with the original Samsung `T630XXSBDZK4` AP archive. The `T630XXSBDZH5` archive also works: its device tree differs only in a build stamp.
 
 ```sh
-device/samsung/gtact4prowifi/prepare-kernel.sh "$PWD" /path/to/AP_T630XXSBDZH5.tar.md5
+device/samsung/gtact4prowifi/prepare-kernel.sh "$PWD" /path/to/AP_T630XXSBDZK4.tar.md5
 ```
 
 The script uses Bash, GNU tar and coreutils, lz4, Python 3, and the checkout's AOSP boot image unpacker. It extracts the two concatenated device trees from stock `vendor_boot`, verifies their checksum, and installs them as `kernel/samsung/gtact4prowifi/firmware/base.dtb`.
@@ -49,7 +49,7 @@ Build with `WITH_GMS=false` for an image without Google apps. Google's apps may 
 
 ## Android source patches
 
-The port also changes five Android projects. Recovery and vold mount exFAT media through Samsung's sdfat driver, releasetools checks the result of raw image writes, and the camera provider exits cleanly when the camera HAL fails to start and survives rild closing the HAL's radio band query. Connectivity reads per-app traffic counters one entry at a time: the tablet's kernel version override lets Android load BPF programs that the 5.4 kernel supports through backports, but the kernel lacks the 5.10 batch map API. Apply each patch once from the Android checkout root.
+The port also changes five Android projects. Recovery and vold mount exFAT media through Samsung's sdfat driver, releasetools checks the result of raw image writes and reads the block maps that incremental updates need, and the camera provider exits cleanly when the camera HAL fails to start and survives rild closing the HAL's radio band query. Connectivity reads per-app traffic counters one entry at a time: the tablet's kernel version override lets Android load BPF programs that the 5.4 kernel supports through backports, but the kernel lacks the 5.10 batch map API. Apply each patch once from the Android checkout root.
 
 ```sh
 for p in bootable/recovery system/vold build/make hardware/samsung packages/modules/Connectivity; do
@@ -83,6 +83,16 @@ adb reboot recovery
 ```
 
 Recovery verifies the package signature, installs it and starts Android without input. Recovery reads a package path given this way only from partitions in its fstab, so it cannot install from the microSD card unattended; use the recovery menu for that. Do not use `adb reboot sideload`: the tablet's USB connection does not start in recovery.
+
+## Install an incremental update
+
+`BoardConfig.mk` sets `COPY_IMAGES_FOR_TARGET_FILES_ZIP`, so each build's target-files package (`out/target/product/gtact4prowifi/obj/PACKAGING/target_files_intermediates/lineage_gtact4prowifi-target_files.zip`) holds the installed images and their block maps. The `build/make` patch above lets the OTA tools read those maps. Keep the target-files package of every build you install, then build a package that patches only what changed:
+
+```sh
+ota_from_target_files -i installed-target_files.zip new-target_files.zip incremental.zip
+```
+
+An incremental package fits in `/cache` when it is under about 160 MB. Push it to `/cache/recovery/update.zip`, write `--update_package=/cache/recovery/update.zip` to `/cache/recovery/command`, and run `adb reboot recovery`. Install a larger one through `/data/ota_package` as above. Recovery rejects an incremental package unless the tablet's partitions match its source build exactly.
 
 ## Recovery boot diagnostics
 

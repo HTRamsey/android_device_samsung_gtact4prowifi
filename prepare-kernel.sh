@@ -29,10 +29,15 @@ mkdir "$stage/unpacked"
 # Stock vendor_boot carries two concatenated device trees, including RTIC data.
 tar -xOf "$ap" vendor_boot.img.lz4 | lz4 -dc > "$stage/vendor_boot.img"
 python3 "$unpack" --boot_img "$stage/vendor_boot.img" --out "$stage/unpacked" > /dev/null
-printf '%s  %s\n' aa612a88f34e4f42fbc1f5bbf4623db6f2d56fc75355b445d9b6b5a3181dab3f "$stage/unpacked/dtb" |
-    sha256sum --check
+# Accept T630XXSBDZH5 or T630XXSBDZK4. Their main trees are identical; the
+# second tree differs only in its RTIC build stamp.
+case $(sha256sum "$stage/unpacked/dtb" | cut -d' ' -f1) in
+    aa612a88f34e4f42fbc1f5bbf4623db6f2d56fc75355b445d9b6b5a3181dab3f) build=T630XXSBDZH5 ;;
+    d26cc1bf89cf2e3863ed64dd16e3d5bab5bca18e7a18977963bdad497a492ac5) build=T630XXSBDZK4 ;;
+    *) echo "Unknown stock device tree: use the T630XXSBDZH5 or T630XXSBDZK4 AP archive" >&2; exit 1 ;;
+esac
 mv "$stage/unpacked/dtb" "$stage/base.dtb"
 rm -r -- "$stage/unpacked" "$stage/vendor_boot.img"
 mv -T -- "$stage" "$target"
 trap - EXIT
-echo "Prepared the T630XXSBDZH5 device tree in $target"
+echo "Prepared the $build device tree in $target"
