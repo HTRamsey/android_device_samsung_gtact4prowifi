@@ -43,6 +43,16 @@ For a system build with the tablet's 5.4 kernel, apply the following patch once 
 git -C packages/modules/Connectivity apply "$PWD/device/samsung/gtact4prowifi/connectivity/bpf-map-batch-kernel-version.patch"
 ```
 
+## Google apps
+
+Builds include Google apps from [MindTheGapps](https://github.com/MindTheGapps/vendor_gapps), pinned to the Android 17 commit the port was tested with. Add it to the local manifest before syncing:
+
+```xml
+<project name="MindTheGapps/vendor_gapps" path="vendor/gapps" remote="github" revision="68db0aa20f6f5304f1c0689f447a9f76842f9f5d" upstream="cinnamonbun" dest-branch="cinnamonbun" />
+```
+
+Build with `WITH_GMS=false` for an image without Google apps. Google's apps may not be redistributed, so do not publish builds that include them.
+
 ## Android source patches
 
 The port also changes four Android projects. Recovery and vold mount exFAT media through Samsung's sdfat driver, releasetools checks the result of raw image writes, and the camera provider exits cleanly when the camera HAL fails to start and survives rild closing the HAL's radio band query. Apply each patch once from the Android checkout root.

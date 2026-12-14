@@ -22,6 +22,17 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
 # call the proprietary setup
 $(call inherit-product, vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk)
 
+# Google apps from MindTheGapps, synced to vendor/gapps (see README). Build
+# with WITH_GMS=false for an image without them. WITH_GMS also drops the space
+# LineageOS otherwise reserves in /product for adding GApps after install.
+WITH_GMS ?= true
+ifeq ($(WITH_GMS),true)
+ifeq ($(wildcard vendor/gapps/arm64/arm64-vendor.mk),)
+$(error WITH_GMS is true but vendor/gapps is missing: sync MindTheGapps (see README) or build with WITH_GMS=false)
+endif
+$(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)
+endif
+
 # The SM7325 common vendor properties enable a radio on cellular devices.
 PRODUCT_VENDOR_PROPERTY_BLACKLIST += \
     persist.vendor.radio.atfwd.start \
