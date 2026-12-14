@@ -1,30 +1,32 @@
---- a/bpf/headers/include/bpf/KernelUtils.h
-+++ b/bpf/headers/include/bpf/KernelUtils.h
-@@ -28,7 +28,7 @@
+From f8501eec072ef5fbbbd33a50188c571a67ed42af Mon Sep 17 00:00:00 2001
+From: Holden Ramsey <htramsey98@gmail.com>
+Date: Mon, 14 Dec 2026 07:31:01 -0500
+Subject: [PATCH] bpf: use batch map reads only when the running kernel
+ supports them
 
- #define KVER(a, b, c) (((a) << 24) + ((b) << 16) + (c))
+The SM-T630 sets ro.bpf.kver_override so the loader accepts BPF
+programs its 5.4 kernel can run through backports. Batch map lookups
+need the real 5.10 batch API, which that kernel lacks, so per-app
+traffic counters failed to read.
 
--static inline unsigned uncachedKernelVersion() {
-+static inline unsigned uncachedKernelVersion(bool useOverride = true) {
-     struct utsname buf;
-     if (uname(&buf)) abort();
+Check the running kernel release, ignoring the override, before
+choosing batch lookups.
 
-@@ -36,7 +36,7 @@
-     unsigned kver_minor = 0;
-     unsigned kver_sub = 0;
-     char kver_override[PROP_VALUE_MAX];
--    int kver_override_len = __system_property_get("ro.bpf.kver_override", kver_override);
-+    int kver_override_len = useOverride ? __system_property_get("ro.bpf.kver_override", kver_override) : 0;
-     if (sscanf(kver_override_len > 0 ? kver_override : buf.release, "%u.%u.%u",
-                &kver_major, &kver_minor, &kver_sub) < 2) abort();
-     return KVER(kver_major, kver_minor, kver_sub);
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I5a1519a274744d5ac8345b043deda6539b8d4bbd
+---
+ bpf/headers/include/bpf/BpfMap.h      | 15 ++++++++++++---
+ bpf/headers/include/bpf/KernelUtils.h |  4 ++--
+ 2 files changed, 14 insertions(+), 5 deletions(-)
+
+diff --git a/bpf/headers/include/bpf/BpfMap.h b/bpf/headers/include/bpf/BpfMap.h
+index 00a6e76..3efc2a4 100644
 --- a/bpf/headers/include/bpf/BpfMap.h
 +++ b/bpf/headers/include/bpf/BpfMap.h
-@@ -178,6 +178,14 @@
-     static_assert(BATCHSIZE >= 15, "consider Key/Value size, whether incr mem limit, "
+@@ -179,6 +179,14 @@ class BpfMapRO {
                                      "decr batch req");
      static_assert(BATCHSIZE * sizeof(Key) + BATCHSIZE * sizeof(Value) <= 16384);
-+
+ 
 +    // The loader version override can describe a partial backport. Batch lookups
 +    // need the running kernel's batch API even when newer BPF programs can load.
 +    static bool canUseBatchLookup() {
@@ -32,10 +34,11 @@
 +                uncachedKernelVersion(/*useOverride=*/false) >= KVER(5, 10, 0);
 +        return supported;
 +    }
-
++
      Result<void> doBulkLookupAndMaybeDelete(bool del, const function<void(const Key &, const Value &)> &f) const {
          union { Key k; uint32_t nr; } batch;
-@@ -233,7 +241,7 @@
+         bool first = true;
+@@ -233,7 +241,7 @@ class BpfMapRO {
      // Does not allow early termination (via f erroring out) - may be implemented with bulk api
      Result<void> forAll(const function<void(const Key &)> &f) const {
          // No kernel bpfmap bulk lookup api which doesn't return both keys & values.
@@ -44,8 +47,8 @@
              [&f](const Key &key, const Value &) {
                  f(key);
              }
-@@ -263,7 +271,7 @@
-
+@@ -263,7 +271,7 @@ class BpfMapRO {
+ 
      // Does not allow early termination (via f erroring out) - maybe implemented with bulk api
      Result<void> forAll(const function<void(const Key &, const Value &)> &f) const {
 -        if (isAtLeastKernelVersion(5, 10)) return doBulkLookupAndMaybeDelete(/*delete*/ false, f);
@@ -53,16 +56,16 @@
          return iterate(
              [&f](const Key &key, const Value &value) -> Result<void> {
                  f(key, value);
-@@ -404,6 +412,7 @@
+@@ -404,6 +412,7 @@ template <class Key, class Value>
  class BpfMap : public BpfMapRW<Key, Value> {
    protected:
      using BpfMapRW<Key, Value>::mMapFd;
 +    using BpfMapRW<Key, Value>::canUseBatchLookup;
      using BpfMapRW<Key, Value>::doBulkLookupAndMaybeDelete;
-
+ 
    public:
-@@ -462,7 +471,7 @@
-
+@@ -462,7 +471,7 @@ class BpfMap : public BpfMapRW<Key, Value> {
+ 
      // Does not allow early termination (via f erroring out) - maybe implemented with bulk api
      Result<void> consume(const std::function<void(const Key&, const Value&)>& f) {
 -        if (isAtLeastKernelVersion(5, 10)) return doBulkLookupAndMaybeDelete(/*delete*/true, f);
@@ -70,3 +73,28 @@
          Result<Key> curKey = getFirstKey();
          while (curKey.ok()) {
              const Result<Key> &nextKey = getNextKey(curKey.value());
+diff --git a/bpf/headers/include/bpf/KernelUtils.h b/bpf/headers/include/bpf/KernelUtils.h
+index 1ee34f0..0646ca8 100644
+--- a/bpf/headers/include/bpf/KernelUtils.h
++++ b/bpf/headers/include/bpf/KernelUtils.h
+@@ -28,7 +28,7 @@ namespace bpf {
+ 
+ #define KVER(a, b, c) (((a) << 24) + ((b) << 16) + (c))
+ 
+-static inline unsigned uncachedKernelVersion() {
++static inline unsigned uncachedKernelVersion(bool useOverride = true) {
+     struct utsname buf;
+     if (uname(&buf)) abort();
+ 
+@@ -36,7 +36,7 @@ static inline unsigned uncachedKernelVersion() {
+     unsigned kver_minor = 0;
+     unsigned kver_sub = 0;
+     char kver_override[PROP_VALUE_MAX];
+-    int kver_override_len = __system_property_get("ro.bpf.kver_override", kver_override);
++    int kver_override_len = useOverride ? __system_property_get("ro.bpf.kver_override", kver_override) : 0;
+     if (sscanf(kver_override_len > 0 ? kver_override : buf.release, "%u.%u.%u",
+                &kver_major, &kver_minor, &kver_sub) < 2) abort();
+     return KVER(kver_major, kver_minor, kver_sub);
+-- 
+2.43.0
+

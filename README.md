@@ -35,13 +35,7 @@ PYTHONPATH=tools/extract-utils python3 device/samsung/gtact4prowifi/extract-file
 
 This generates `vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk` and its Soong modules. The kernel builds the QCA6490 Wi-Fi driver and four RMNET modules from source. Recovery uses seven modules from the same kernel build and the STM touchscreen firmware from the stock vendor partition.
 
-## Android network statistics
-
-For a system build with the tablet's 5.4 kernel, apply the following patch once from the Android checkout root. The tablet advertises backported BPF features to the Android loader. Its kernel still needs single-entry map reads for per-app traffic counters. The patch checks the running kernel release before selecting batch reads.
-
-```sh
-git -C packages/modules/Connectivity apply "$PWD/device/samsung/gtact4prowifi/connectivity/bpf-map-batch-kernel-version.patch"
-```
+Rerun `extract-files.py` whenever `proprietary-files.txt` changes. The build copies blobs only from the generated tree, so a file added to the list but not extracted is left out of the image without an error.
 
 ## Google apps
 
@@ -55,33 +49,40 @@ Build with `WITH_GMS=false` for an image without Google apps. Google's apps may 
 
 ## Android source patches
 
-The port also changes four Android projects. Recovery and vold mount exFAT media through Samsung's sdfat driver, releasetools checks the result of raw image writes, and the camera provider exits cleanly when the camera HAL fails to start and survives rild closing the HAL's radio band query. Apply each patch once from the Android checkout root.
+The port also changes five Android projects. Recovery and vold mount exFAT media through Samsung's sdfat driver, releasetools checks the result of raw image writes, and the camera provider exits cleanly when the camera HAL fails to start and survives rild closing the HAL's radio band query. Connectivity reads per-app traffic counters one entry at a time: the tablet's kernel version override lets Android load BPF programs that the 5.4 kernel supports through backports, but the kernel lacks the 5.10 batch map API. Apply each patch once from the Android checkout root.
 
 ```sh
-for p in bootable/recovery system/vold build/make hardware/samsung; do
+for p in bootable/recovery system/vold build/make hardware/samsung packages/modules/Connectivity; do
     git -C "$p" am "$PWD"/device/samsung/gtact4prowifi/patches/"$p"/*.patch
 done
 ```
 
-## Build recovery
+## Build
 
-Sync the repositories in `device/samsung/sm7325-common/lineage.dependencies` at their listed paths. On a fresh LineageOS 24 checkout, apply these patches once from the Android checkout root. They let recovery and Android mount exFAT cards through Samsung's built-in `sdfat` driver and make the OTA abort if it cannot write a raw boot image.
-
-```sh
-git -C bootable/recovery apply "$PWD/device/samsung/gtact4prowifi/recovery/sdfat-exfat.patch"
-git -C system/vold apply "$PWD/device/samsung/gtact4prowifi/recovery/vold-sdfat-exfat.patch"
-git -C build/make apply "$PWD/device/samsung/gtact4prowifi/releasetools/assert-raw-image-write.patch"
-```
-
-Build from the Android checkout root:
+Sync the repositories in `device/samsung/sm7325-common/lineage.dependencies` at their listed paths and apply the Android source patches above. Build from the Android checkout root:
 
 ```sh
 source build/envsetup.sh
 breakfast gtact4prowifi userdebug
-m recoveryimage
+m otapackage
 ```
 
-The image is written to `out/target/product/gtact4prowifi/recovery.img`.
+The full install package is written to `out/target/product/gtact4prowifi/lineage_gtact4prowifi-ota.zip` and the recovery image to `out/target/product/gtact4prowifi/recovery.img`. To build only recovery, run `m recoveryimage`.
+
+## Install a full update
+
+The tablet's `/cache` partition holds 171 MB, which is too small for a full install package. On a userdebug build with root ADB, stage the package in `/data/ota_package` and let `uncrypt` record its blocks for recovery:
+
+```sh
+adb root
+adb push lineage_gtact4prowifi-ota.zip /data/ota_package/update.zip
+adb shell 'chown system:cache /data/ota_package/update.zip && chmod 0660 /data/ota_package/update.zip'
+adb shell uncrypt /data/ota_package/update.zip /cache/recovery/block.map
+adb shell 'echo --update_package=@/cache/recovery/block.map > /cache/recovery/command'
+adb reboot recovery
+```
+
+Recovery verifies the package signature, installs it and starts Android without input. Recovery reads a package path given this way only from partitions in its fstab, so it cannot install from the microSD card unattended; use the recovery menu for that. Do not use `adb reboot sideload`: the tablet's USB connection does not start in recovery.
 
 ## Recovery boot diagnostics
 
