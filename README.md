@@ -1,6 +1,6 @@
 # Galaxy Tab Active4 Pro Wi-Fi (SM-T630)
 
-This LineageOS 24.0 device tree targets Samsung build `T630XXSBDZH5`. It builds the SM-T630 port of LineageOS's SM7325 Linux 5.4 kernel.
+This LineageOS 24.0 device tree uses vendor files from Samsung build `T630XXSBDZK4` and the stock device tree from `T630XXSBDZH5`. The two builds' main device trees are identical; they differ only in a build stamp. It builds the SM-T630 port of LineageOS's SM7325 Linux 5.4 kernel.
 
 ## Prepare the kernel inputs
 
@@ -24,7 +24,7 @@ The kernel build selects Android Clang 11.0.2 (`r383902b1`). If the checkout doe
 
 Use the `lineage-24.0` branches of the [common device tree](https://github.com/LineageOS/android_device_samsung_sm7325-common/tree/lineage-24.0) at `device/samsung/sm7325-common` and the [common vendor tree](https://github.com/TheMuppets/proprietary_vendor_samsung_sm7325-common/tree/lineage-24.0) at `vendor/samsung/sm7325-common`. The common tree maintains its own firmware baseline.
 
-Prepare a `T630XXSBDZH5` firmware dump with `product/` and `vendor/` from the AP archive. Recovery also needs the Qualcomm IPA firmware from the matching BL archive. Extract `NON-HLOS.bin.lz4` from BL, decompress it to `NON-HLOS.bin`, and copy its six IPA files into the dump. Run the device extractor from the checkout root.
+Prepare a `T630XXSBDZK4` firmware dump with `product/` and `vendor/` from the AP archive. Recovery also needs the Qualcomm IPA firmware from the matching BL archive. Extract `NON-HLOS.bin.lz4` from BL, decompress it to `NON-HLOS.bin`, and copy its six IPA files into the dump. Run the device extractor from the checkout root.
 
 ```sh
 dump=/path/to/firmware-dump
