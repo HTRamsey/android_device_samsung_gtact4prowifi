@@ -1,7 +1,0 @@
---- a/include/uapi/linux/sched/types.h
-+++ b/include/uapi/linux/sched/types.h
-@@ -6,0 +7,2 @@
-+/* Android userspace gets sched_param from Bionic's <sched.h>. */
-+#if defined(__KERNEL__) || !defined(__ANDROID__)
-@@ -9,0 +12 @@
-+#endif

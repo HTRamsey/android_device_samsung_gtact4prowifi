@@ -32,26 +32,14 @@ BOARD_RECOVERY_MKBOOTIMG_ARGS += $(GTACT4PROWIFI_BOOT_ARGS)
 BOARD_CUSTOM_DTBIMG_MK := $(DEVICE_PATH)/dtb.mk
 BOARD_CUSTOM_DTBOIMG_MK := $(DEVICE_PATH)/dtbo.mk
 
-# Both kernels start from the configuration embedded in T630XXSBDZH5.
+# SM-T630 drivers on LineageOS's SM7325 kernel. The kernel builds the
+# QCA6490 Wi-Fi driver and the RMNET modules from source.
+TARGET_KERNEL_SOURCE := kernel/samsung/gtact4prowifi/lineage
+TARGET_KERNEL_CONFIG := vendor/lineage-gtact4prowifi_defconfig
 TARGET_KERNEL_CLANG_VERSION := r383902b1
 # Samsung's 5.4 Makefile adds Clang's --target only for a cross build.
 KERNEL_CROSS_COMPILE := CROSS_COMPILE=aarch64-linux-gnu-
 TARGET_KERNEL_ADDITIONAL_FLAGS += DISABLE_WRAPPER=1 CONFIG_SECTION_MISMATCH_WARN_ONLY=y PROJECT_NAME=gtact4pro
-TARGET_KERNEL_CONFIG_EXT := $(DEVICE_PATH)/kernel/gtact4prowifi.config
-
-GTACT4PROWIFI_KERNEL_PORT := kernel/samsung/gtact4prowifi/lineage
-ifneq ($(wildcard $(GTACT4PROWIFI_KERNEL_PORT)),)
-TARGET_KERNEL_SOURCE := $(GTACT4PROWIFI_KERNEL_PORT)
-TARGET_KERNEL_CONFIG_EXT += $(TARGET_KERNEL_SOURCE)/arch/arm64/configs/vendor/gtact4prowifi_lineage.config
-else
-TARGET_KERNEL_SOURCE := kernel/samsung/gtact4prowifi/source
-# The Samsung 5.4.274 build uses the five modules from its stock vendor image.
-TARGET_MODULE_ALIASES := $(filter-out wlan.ko:qca_cld3_wlan.ko,$(TARGET_MODULE_ALIASES))
-TARGET_KERNEL_EXT_MODULE_ROOT := $(DEVICE_PATH)/kernel
-TARGET_KERNEL_EXT_MODULES := stock-modules
-GTACT4PROWIFI_STOCK_MODULE_DIR := vendor/samsung/gtact4prowifi/proprietary/vendor/lib/modules
-TARGET_KERNEL_ADDITIONAL_FLAGS += STOCK_MODULE_DIR=$(abspath $(GTACT4PROWIFI_STOCK_MODULE_DIR))
-endif
 BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(DEVICE_PATH)/modules.load))
 BOARD_RECOVERY_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(DEVICE_PATH)/modules.load.recovery))
 RECOVERY_KERNEL_MODULES := $(BOARD_RECOVERY_RAMDISK_KERNEL_MODULES_LOAD)

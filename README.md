@@ -1,24 +1,21 @@
 # Galaxy Tab Active4 Pro Wi-Fi (SM-T630)
 
-This LineageOS 24.0 device tree targets Samsung build `T630XXSBDZH5`. Recovery booted with kernels 5.4.274 and 5.4.302. Touch, buttons and the FAT microSD browser worked on the SM-T630. USB sideload timed out during the 5.4.274 test.
+This LineageOS 24.0 device tree targets Samsung build `T630XXSBDZH5`. It builds the SM-T630 port of LineageOS's SM7325 Linux 5.4 kernel.
 
 ## Prepare the kernel inputs
 
-Place this tree at `device/samsung/gtact4prowifi` in a LineageOS checkout. From the checkout root, run the following command with the Android 15 base source ZIP, the source update ZIP whose name includes `T630XXSBDZH5`, and the original Samsung AP archive. Samsung publishes the source ZIPs together under SM-T630 in its [Open Source Release Center](https://opensource.samsung.com/uploadSearch?searchValue=SM-T630).
+Place this tree at `device/samsung/gtact4prowifi` in a LineageOS checkout. From the checkout root, run the following command with the original Samsung `T630XXSBDZH5` AP archive.
 
 ```sh
-device/samsung/gtact4prowifi/prepare-kernel.sh "$PWD" \
-    /path/to/SM-T630_15_Opensource.zip \
-    /path/to/DZH5-source-update.zip \
-    /path/to/AP_T630XXSBDZH5.tar.md5
+device/samsung/gtact4prowifi/prepare-kernel.sh "$PWD" /path/to/AP_T630XXSBDZH5.tar.md5
 ```
 
-The script uses Bash, GNU tar and coreutils, patch, unzip, lz4, Python 3, and the checkout's AOSP boot image unpacker. It applies the Samsung update and the SM7325 host-tool fix for BoringSSL, then extracts the two concatenated device trees from stock `vendor_boot`. It verifies the source archive and DTB checksums before installing the inputs under `kernel/samsung/gtact4prowifi`.
+The script uses Bash, GNU tar and coreutils, lz4, Python 3, and the checkout's AOSP boot image unpacker. It extracts the two concatenated device trees from stock `vendor_boot`, verifies their checksum, and installs them as `kernel/samsung/gtact4prowifi/firmware/base.dtb`.
 
-For the LineageOS 24 system build, clone the [tablet kernel](https://github.com/HTRamsey/android_kernel_samsung_gtact4prowifi) alongside the prepared Samsung source. The r4 Wi-Fi build uses `sm-t630-r4-rpmh-irq` at `fa6bb38e857879107ec021cd944bec6f629cb904`. It includes the BPF backport Android needs and the tested USB fix. It also restores the stock DZH5 RPMh TX-done handling and turns KFENCE sampling off, which together address the random restarts. The build selects this checkout when the `lineage` directory exists. A checkout containing only the prepared Samsung source builds the original recovery. Use fresh kernel intermediates when switching between the two.
+Then clone the [tablet kernel](https://github.com/HTRamsey/android_kernel_samsung_gtact4prowifi), a fork of LineageOS's SM7325 kernel. Its `sm-t630-lineage` branch adds the SM-T630 drivers, device tree overlays and `lineage-gtact4prowifi_defconfig` to LineageOS's `lineage-24.0`. It keeps the stock DZH5 RPMh TX-done handling and starts with KFENCE sampling off, the two changes made to address the random restarts. The older Samsung-source kernel remains on the `sm-t630-r4-rpmh-irq` branch. Use fresh kernel intermediates when switching kernels.
 
 ```sh
-git clone -b sm-t630-r4-rpmh-irq https://github.com/HTRamsey/android_kernel_samsung_gtact4prowifi kernel/samsung/gtact4prowifi/lineage
+git clone -b sm-t630-lineage https://github.com/HTRamsey/android_kernel_samsung_gtact4prowifi kernel/samsung/gtact4prowifi/lineage
 ```
 
 The kernel build selects Android Clang 11.0.2 (`r383902b1`). If the checkout does not already contain that toolchain, extract the AOSP archive into `prebuilts/clang/host/linux-x86/clang-r383902b1/` with `bin/clang` directly under that directory. [AOSP compiler archive](https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android11-qpr3-release/clang-r383902b1.tar.gz)
@@ -36,7 +33,7 @@ mcopy -i /path/to/NON-HLOS.bin '::/image/yupik_ipa_fws.*' "$dump/vendor/firmware
 PYTHONPATH=tools/extract-utils python3 device/samsung/gtact4prowifi/extract-files.py "$dump"
 ```
 
-This generates `vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk` and its Soong modules. The 5.4.302 kernel builds the QCA6490 Wi-Fi driver and four RMNET modules from source. The 5.4.274 kernel uses the corresponding Samsung binaries. Recovery uses seven modules built from the T630 kernel source and the STM touchscreen firmware from the stock vendor partition.
+This generates `vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk` and its Soong modules. The kernel builds the QCA6490 Wi-Fi driver and four RMNET modules from source. Recovery uses seven modules from the same kernel build and the STM touchscreen firmware from the stock vendor partition.
 
 ## Android network statistics
 
