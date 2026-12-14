@@ -14,6 +14,11 @@ PRODUCT_COPY_FILES += \
 # call the common setup
 $(call inherit-product, device/samsung/sm7325-common/common.mk)
 
+# Non-A/B: ship applypatch and the vendor_flash_recovery service, so the
+# recovery image an update writes to /vendor/etc/recovery.img actually gets
+# flashed to the recovery partition.
+$(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
+
 # call the proprietary setup
 $(call inherit-product, vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk)
 
