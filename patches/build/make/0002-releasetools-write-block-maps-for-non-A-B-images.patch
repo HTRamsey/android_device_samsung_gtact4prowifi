@@ -1,0 +1,118 @@
+From c2b10c8c7995e4474eb28d93e427d036e28a9e3c Mon Sep 17 00:00:00 2001
+From: Holden Ramsey <htramsey98@gmail.com>
+Date: Mon, 14 Dec 2026 09:48:57 -0500
+Subject: [PATCH] releasetools: write block maps for non-A/B images
+
+add_img_to_target_files only kept a block map when one already existed,
+which happens only with COPY_IMAGES_FOR_TARGET_FILES_ZIP. That mode
+copies the built images and so skips the packaging step that adds
+install-recovery.sh and recovery.img to /vendor on non-A/B devices.
+Without it, the images were rebuilt here with no maps, and block-based
+incremental OTAs diffed whole partitions in blind chunks: a six-file
+change came to 619 MB.
+
+Ask the image builder for a map whenever the device is not A/B. With the
+maps the same kind of update is about 85 MB and fits in /cache.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I780d434ced5de857b1d92c05920bd90dd071ca16
+---
+ tools/releasetools/add_img_to_target_files.py | 26 +++++++++++++------
+ 1 file changed, 18 insertions(+), 8 deletions(-)
+
+diff --git a/tools/releasetools/add_img_to_target_files.py b/tools/releasetools/add_img_to_target_files.py
+index a52a163..35a5d17 100644
+--- a/tools/releasetools/add_img_to_target_files.py
++++ b/tools/releasetools/add_img_to_target_files.py
+@@ -273,6 +273,16 @@ class OutputFile(object):
+       shutil.copy(self.name, dst)
+ 
+ 
++def NeedsBlockMaps():
++  """Returns whether images built here should come with block maps.
++
++  Block-based incremental OTAs for non-A/B devices diff partition images
++  file by file, so they need an IMAGES/<partition>.map for every image. The
++  image builder writes one when asked; A/B OTAs do not use them.
++  """
++  return OPTIONS.info_dict.get("ab_update") != "true"
++
++
+ def AddSystem(output_zip, recovery_img=None, boot_img=None):
+   """Turn the contents of SYSTEM into a system image and store it in
+   output_zip. Returns the name of the system image file."""
+@@ -305,7 +315,7 @@ def AddSystem(output_zip, recovery_img=None, boot_img=None):
+ 
+   block_list = OutputFile(output_zip, OPTIONS.input_tmp,
+                           "IMAGES", "system.map")
+-  if not os.path.exists(block_list.name):
++  if not os.path.exists(block_list.name) and not NeedsBlockMaps():
+     block_list = None
+   CreateImage(OPTIONS.input_tmp, OPTIONS.info_dict, "system", img,
+               block_list=block_list)
+@@ -356,7 +366,7 @@ def AddVendor(output_zip, recovery_img=None, boot_img=None):
+ 
+   block_list = OutputFile(output_zip, OPTIONS.input_tmp,
+                           "IMAGES", "vendor.map")
+-  if not os.path.exists(block_list.name):
++  if not os.path.exists(block_list.name) and not NeedsBlockMaps():
+     block_list = None
+   CreateImage(OPTIONS.input_tmp, OPTIONS.info_dict, "vendor", img,
+               block_list=block_list)
+@@ -374,7 +384,7 @@ def AddProduct(output_zip):
+ 
+   block_list = OutputFile(
+       output_zip, OPTIONS.input_tmp, "IMAGES", "product.map")
+-  if not os.path.exists(block_list.name):
++  if not os.path.exists(block_list.name) and not NeedsBlockMaps():
+     block_list = None
+   CreateImage(
+       OPTIONS.input_tmp, OPTIONS.info_dict, "product", img,
+@@ -394,7 +404,7 @@ def AddSystemExt(output_zip):
+ 
+   block_list = OutputFile(
+       output_zip, OPTIONS.input_tmp, "IMAGES", "system_ext.map")
+-  if not os.path.exists(block_list.name):
++  if not os.path.exists(block_list.name) and not NeedsBlockMaps():
+     block_list = None
+   CreateImage(
+       OPTIONS.input_tmp, OPTIONS.info_dict, "system_ext", img,
+@@ -412,7 +422,7 @@ def AddOdm(output_zip):
+ 
+   block_list = OutputFile(
+       output_zip, OPTIONS.input_tmp, "IMAGES", "odm.map")
+-  if not os.path.exists(block_list.name):
++  if not os.path.exists(block_list.name) and not NeedsBlockMaps():
+     block_list = None
+   CreateImage(
+       OPTIONS.input_tmp, OPTIONS.info_dict, "odm", img,
+@@ -430,7 +440,7 @@ def AddVendorDlkm(output_zip):
+ 
+   block_list = OutputFile(
+       output_zip, OPTIONS.input_tmp, "IMAGES", "vendor_dlkm.map")
+-  if not os.path.exists(block_list.name):
++  if not os.path.exists(block_list.name) and not NeedsBlockMaps():
+     block_list = None
+   CreateImage(
+       OPTIONS.input_tmp, OPTIONS.info_dict, "vendor_dlkm", img,
+@@ -448,7 +458,7 @@ def AddOdmDlkm(output_zip):
+ 
+   block_list = OutputFile(
+       output_zip, OPTIONS.input_tmp, "IMAGES", "odm_dlkm.map")
+-  if not os.path.exists(block_list.name):
++  if not os.path.exists(block_list.name) and not NeedsBlockMaps():
+     block_list = None
+   CreateImage(
+       OPTIONS.input_tmp, OPTIONS.info_dict, "odm_dlkm", img,
+@@ -466,7 +476,7 @@ def AddSystemDlkm(output_zip):
+ 
+   block_list = OutputFile(
+       output_zip, OPTIONS.input_tmp, "IMAGES", "system_dlkm.map")
+-  if not os.path.exists(block_list.name):
++  if not os.path.exists(block_list.name) and not NeedsBlockMaps():
+     block_list = None
+   CreateImage(
+       OPTIONS.input_tmp, OPTIONS.info_dict, "system_dlkm", img,
+-- 
+2.43.0
+

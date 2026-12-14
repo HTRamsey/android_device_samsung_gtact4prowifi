@@ -49,7 +49,7 @@ Build with `WITH_GMS=false` for an image without Google apps. Google's apps may 
 
 ## Android source patches
 
-The port also changes five Android projects. Recovery and vold mount exFAT media through Samsung's sdfat driver, releasetools checks the result of raw image writes and reads the block maps that incremental updates need, and the camera provider exits cleanly when the camera HAL fails to start and survives rild closing the HAL's radio band query. Connectivity reads per-app traffic counters one entry at a time: the tablet's kernel version override lets Android load BPF programs that the 5.4 kernel supports through backports, but the kernel lacks the 5.10 batch map API. Apply each patch once from the Android checkout root.
+The port also changes five Android projects. Recovery and vold mount exFAT media through Samsung's sdfat driver, releasetools checks the result of raw image writes and writes the block maps that incremental updates need, and the camera provider exits cleanly when the camera HAL fails to start and survives rild closing the HAL's radio band query. Connectivity reads per-app traffic counters one entry at a time: the tablet's kernel version override lets Android load BPF programs that the 5.4 kernel supports through backports, but the kernel lacks the 5.10 batch map API. Apply each patch once from the Android checkout root.
 
 ```sh
 for p in bootable/recovery system/vold build/make hardware/samsung packages/modules/Connectivity; do
@@ -86,7 +86,7 @@ Recovery verifies the package signature, installs it and starts Android without 
 
 ## Install an incremental update
 
-`BoardConfig.mk` sets `COPY_IMAGES_FOR_TARGET_FILES_ZIP`, so each build's target-files package (`out/target/product/gtact4prowifi/obj/PACKAGING/target_files_intermediates/lineage_gtact4prowifi-target_files.zip`) holds the installed images and their block maps. The `build/make` patch above lets the OTA tools read those maps. Keep the target-files package of every build you install, then build a package that patches only what changed:
+The `build/make` patch above makes each build's target-files package (`out/target/product/gtact4prowifi/obj/PACKAGING/target_files_intermediates/lineage_gtact4prowifi-target_files.zip`) include a block map for every partition image, which incremental updates need. Do not set `COPY_IMAGES_FOR_TARGET_FILES_ZIP`: it skips the packaging step that adds the recovery update files to `/vendor`. Build it with `m target-files-package`, keep that zip, and make every package you install from it with `ota_from_target_files`. Each packaging run rebuilds the images, so a package from a separate `m otapackage` run may not match the kept zip, and an incremental update needs its source images to match the tablet exactly. Then build a package that patches only what changed:
 
 ```sh
 ota_from_target_files -i installed-target_files.zip new-target_files.zip incremental.zip

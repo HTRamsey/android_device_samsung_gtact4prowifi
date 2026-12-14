@@ -56,9 +56,6 @@ DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/configs/display/manifest.xml
 # OTA assert
 TARGET_OTA_ASSERT_DEVICE := gtact4prowifi
 TARGET_RELEASETOOLS_EXTENSIONS := $(DEVICE_PATH)/releasetools
-# Copy the built super images into target-files with their block maps, so
-# incremental OTAs diff file by file and match what was installed.
-COPY_IMAGES_FOR_TARGET_FILES_ZIP := true
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/private
 TARGET_RECOVERY_UPDATER_LIBS :=
