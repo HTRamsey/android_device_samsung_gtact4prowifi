@@ -69,6 +69,7 @@ DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/configs/display/manifest.xml
 TARGET_OTA_ASSERT_DEVICE := gtact4prowifi
 TARGET_RELEASETOOLS_EXTENSIONS := $(DEVICE_PATH)/releasetools
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/private
 TARGET_RECOVERY_UPDATER_LIBS :=
 
 # Security patch

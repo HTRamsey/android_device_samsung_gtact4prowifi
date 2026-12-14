@@ -1,0 +1,5 @@
+# Samsung's camera HAL reads this on every frame. Samsung's cameraserver sets
+# it, but LineageOS's does not. As a system_prop it is unreadable from vendor
+# code, so every read is denied and logged. camera_config_prop is readable by
+# the camera HAL, so it now finds the property unset instead.
+service.camera.client    u:object_r:camera_config_prop:s0 exact string
