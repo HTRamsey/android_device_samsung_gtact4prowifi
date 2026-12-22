@@ -4,24 +4,24 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <device name="Android">
-    <item name="ambient.on.display0">26</item>
-    <item name="screen.on.display0">100</item>
-    <item name="screen.full.display0">208</item>
+    <item name="ambient.on.display0">0</item>
+    <item name="screen.on.display0">69</item>
+    <item name="screen.full.display0">240</item>
     <item name="bluetooth.active">0</item>
     <item name="bluetooth.on">0</item>
     <item name="wifi.on">0</item>
     <item name="wifi.active">0</item>
     <item name="wifi.scan">0</item>
-    <item name="audio">18</item>
+    <item name="audio">12</item>
     <item name="video">25</item>
-    <item name="camera.flashlight">61</item>
-    <item name="camera.avg">185</item>
-    <item name="gps.on">47</item>
-    <item name="radio.active">152</item>
-    <item name="radio.scanning">77</item>
+    <item name="camera.flashlight">105</item>
+    <item name="camera.avg">232</item>
+    <item name="gps.on">61</item>
+    <item name="radio.active">103</item>
+    <item name="radio.scanning">6.2</item>
     <array name="radio.on">
-        <value>1.3</value>
-        <value>1.3</value>
+        <value>2.2</value>
+        <value>2.2</value>
     </array>
     <array name="cpu.clusters.cores">
         <value>4</value>
@@ -98,16 +98,16 @@
         <value>299</value>
         <value>337</value>
     </array>
-    <item name="cpu.idle">13</item>
-    <item name="cpu.suspend">6</item>
+    <item name="cpu.idle">18</item>
+    <item name="cpu.suspend">6.5</item>
     <array name="memory.bandwidths">
         <value>22.7</value>
     </array>
-    <item name="battery.capacity">10090</item>
-    <item name="bluetooth.controller.idle">6</item>
-    <item name="bluetooth.controller.rx">19</item>
-    <item name="bluetooth.controller.tx">47</item>
-    <item name="bluetooth.controller.voltage">4000</item>
+    <item name="battery.capacity">7400</item>
+    <item name="bluetooth.controller.idle">3</item>
+    <item name="bluetooth.controller.rx">20</item>
+    <item name="bluetooth.controller.tx">33</item>
+    <item name="bluetooth.controller.voltage">3700</item>
     <item name="wifi.controller.idle">1</item>
     <item name="wifi.controller.rx">100</item>
     <item name="wifi.controller.tx">190</item>
