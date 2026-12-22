@@ -1,4 +1,4 @@
-From aca7427296b7034c4169f77873d5f709ca73945d Mon Sep 17 00:00:00 2001
+From 879d536c1755bac95cbfd1bb6eb160ebf6a7247e Mon Sep 17 00:00:00 2001
 From: Holden Ramsey <htramsey98@gmail.com>
 Date: Thu, 26 Nov 2026 20:58:35 -0500
 Subject: [PATCH] vold: support the Samsung sdfat driver for exFAT media
@@ -11,10 +11,10 @@ Change-Id: If749fc4e7879db8ec50ece569e0d1014c414a60b
  3 files changed, 19 insertions(+), 4 deletions(-)
 
 diff --git a/fs/Exfat.cpp b/fs/Exfat.cpp
-index 6444178..536135b 100644
+index b754df6..27918a3 100644
 --- a/fs/Exfat.cpp
 +++ b/fs/Exfat.cpp
-@@ -22,6 +22,8 @@
+@@ -28,6 +28,8 @@
  #include <logwrap/logwrap.h>
  
  #include "Exfat.h"
@@ -23,9 +23,9 @@ index 6444178..536135b 100644
  #include "Utils.h"
  
  using android::base::StringPrintf;
-@@ -33,9 +35,15 @@ namespace exfat {
- static const char* kMkfsPath = "/system/bin/mkfs.exfat";
- static const char* kFsckPath = "/system/bin/fsck.exfat";
+@@ -43,9 +45,15 @@ static constexpr off_t kVolumeFlagsOffset = 106;
+ static constexpr uint16_t kVolumeDirtyFlag = 0x0002;
+ static constexpr uint16_t kMediaFailureFlag = 0x0004;
  
 +const char* GetMountDriver() {
 +    if (IsFilesystemSupported("exfat")) return "exfat";
@@ -39,8 +39,8 @@ index 6444178..536135b 100644
 +           GetMountDriver() != nullptr;
  }
  
- status_t Check(const std::string& source) {
-@@ -60,17 +68,21 @@ status_t Check(const std::string& source) {
+ static bool NeedsCheck(const std::string& source) {
+@@ -98,17 +106,21 @@ status_t Check(const std::string& source) {
  
  status_t DoMount(const std::string& source, const std::string& target, int ownerUid, int ownerGid,
                   int permMask) {
@@ -92,5 +92,5 @@ index bf7aaa6..c9eadd1 100644
          return -EIO;
      }
 -- 
-2.43.0
+2.53.0
 
