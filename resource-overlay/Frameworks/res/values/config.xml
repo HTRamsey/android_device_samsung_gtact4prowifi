@@ -8,7 +8,7 @@
          -2 is invalid so setting will resort to int value specified above.
          Set this to 0.0 to allow screen to go to minimal brightness.
          The user is forbidden from setting the brightness below this level. -->
-    <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.007843138</item>
+    <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.011764706</item>
 
     <!-- Maximum screen brightness allowed by the power manager.
          -2 is invalid so setting will resort to int value specified above.
@@ -19,96 +19,49 @@
     <!-- Default screen brightness setting set.
          -2 is invalid so setting will resort to int value specified above.
          Must be in the range specified by minimum and maximum. -->
-    <item name="config_screenBrightnessSettingDefaultFloat" format="float" type="dimen">0.49019608</item>
+    <item name="config_screenBrightnessSettingDefaultFloat" format="float" type="dimen">0.5019608</item>
 
     <!-- Screen brightness used to dim the screen when the user activity
          timeout expires.  May be less than the minimum allowed brightness setting
          that can be set by the user. -->
-    <integer name="config_screenBrightnessDim">15</integer>
-    <item name="config_screenBrightnessDimFloat" format="float" type="dimen">0.05882353</item>
+    <integer name="config_screenBrightnessDim">6</integer>
+    <item name="config_screenBrightnessDimFloat" format="float" type="dimen">0.023529412</item>
 
-    <!-- Array of light sensor lux values to define our levels for auto backlight brightness support.
-         The N entries of this array define N + 1 control points as follows:
-         (1-based arrays)
-
-         Point 1:            (0, value[1]):             lux <= 0
-         Point 2:     (level[1], value[2]):  0        < lux <= level[1]
-         Point 3:     (level[2], value[3]):  level[2] < lux <= level[3]
-         ...
-         Point N+1: (level[N], value[N+1]):  level[N] < lux
-
-         The control points must be strictly increasing.  Each control point
-         corresponds to an entry in the brightness backlight values arrays.
-         For example, if lux == level[1] (first element of the levels array)
-         then the brightness will be determined by value[2] (second element
-         of the brightness values array).
-
-         Spline interpolation is used to determine the auto-brightness
-         backlight values for lux levels between these control points.
-
-         Must be overridden in platform specific overlays -->
+    <!-- Samsung's automatic brightness curve for this tablet, from the stock
+         T630XXSBDZK4 framework-res. The panel has no calibrated nits table, so the
+         curve maps lux to backlight levels (0-255). The backlight array must have
+         exactly one more entry than the lux array, or Android disables automatic
+         brightness; the two are overridden together because the common overlay
+         also defines both. -->
     <integer-array name="config_autoBrightnessLevels">
         <item>1</item>
-        <item>2</item>
-        <item>3</item>
-        <item>4</item>
         <item>5</item>
-        <item>10</item>
-        <item>15</item>
-        <item>20</item>
-        <item>25</item>
-        <item>30</item>
-        <item>35</item>
-        <item>40</item>
-        <item>45</item>
+        <item>6</item>
         <item>50</item>
         <item>100</item>
-        <item>300</item>
         <item>500</item>
-        <item>1000</item>
-        <item>2000</item>
-        <item>2999</item>
+        <item>1500</item>
+        <item>3000</item>
+        <item>4999</item>
+        <item>5000</item>
+        <item>19999</item>
         <item>20000</item>
-        <item>40000</item>
     </integer-array>
-
-    <!-- Array of desired screen brightness in nits corresponding to the lux values
-         in the config_autoBrightnessLevels array. The display brightness is defined as the measured
-         brightness of an all-white image.
-
-         If this is defined then:
-            - config_autoBrightnessLcdBacklightValues should not be defined
-            - config_screenBrightnessNits must be defined
-            - config_screenBrightnessBacklight must be defined
-
-         This array should have size one greater than the size of the config_autoBrightnessLevels
-         array. The brightness values must be non-negative and non-decreasing. This must be
-         overridden in platform specific overlays -->
-    <array name="config_autoBrightnessDisplayValuesNits">
-        <item>12</item>
-        <item>17</item>
-        <item>25</item>
-        <item>30</item>
-        <item>35</item>
-        <item>40</item>
-        <item>62</item>
-        <item>85</item>
-        <item>108</item>
-        <item>119</item>
-        <item>119</item>
-        <item>119</item>
-        <item>123</item>
-        <item>123</item>
-        <item>126</item>
-        <item>134</item>
-        <item>152</item>
-        <item>162</item>
-        <item>249</item>
-        <item>500</item>
-        <item>500</item>
-        <item>600</item>
-        <item>600</item>
-    </array>
+    <integer-array name="config_autoBrightnessLcdBacklightValues">
+        <item>6</item>
+        <item>6</item>
+        <item>6</item>
+        <item>11</item>
+        <item>79</item>
+        <item>95</item>
+        <item>141</item>
+        <item>183</item>
+        <item>200</item>
+        <item>219</item>
+        <item>255</item>
+        <item>255</item>
+        <item>255</item>
+    </integer-array>
 
     <!-- The HX8279 TFT has no low-power panel mode for always-on display. -->
     <bool name="config_dozeAlwaysOnDisplayAvailable">false</bool>
