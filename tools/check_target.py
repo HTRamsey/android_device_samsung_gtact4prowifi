@@ -7,6 +7,7 @@ import hashlib
 from pathlib import Path
 import subprocess
 import tempfile
+from xml.etree import ElementTree
 from zipfile import ZipFile
 
 DEVICE = Path(__file__).resolve().parents[1]
@@ -40,6 +41,59 @@ def check_modules(archive, root, load_file):
         yield f'{root} missing {sorted(set(expected) - packaged)}, extra {sorted(packaged - set(expected))}'
 
 
+def check_tablet(archive):
+    vendor = archive.read('VENDOR/build.prop').decode().splitlines()
+    odm = archive.read('ODM/etc/build.prop').decode().splitlines()
+    for prop in ('ro.product.vendor.device=gtact4prowifi', 'ro.product.vendor.model=SM-T630',
+                 'ro.carrier=wifi-only'):
+        if prop not in vendor:
+            yield f'Missing vendor property {prop}'
+    for prop in ('ro.radio.noril=yes', 'persist.vendor.radio.atfwd.start=false'):
+        if prop not in odm:
+            yield f'Missing ODM property {prop}'
+    for line in vendor:
+        if line.startswith(('ro.radio.noril=', 'persist.vendor.radio.atfwd.start=',
+                            'persist.vendor.radio.enableadvancedscan=', 'ro.telephony.default_cdma_sub=',
+                            'ro.telephony.default_network=')):
+            yield f'Unexpected phone default in vendor: {line}'
+
+    init = archive.read('VENDOR/etc/init/hw/init.target.rc').decode().splitlines()
+    if 'import /vendor/etc/init/hw/init.${ro.product.vendor.device}.rc' not in init:
+        yield 'Missing device init import'
+    early = loader = False
+    for line in init:
+        words = line.partition('#')[0].split()
+        if not words:
+            continue
+        if words[0] in ('on', 'service', 'import'):
+            early = words == ['on', 'early-init']
+        if early and words[0] == 'exec' and words[-1] == '/vendor/bin/vendor_modprobe.sh':
+            loader = True
+    if not loader:
+        yield 'Missing early module loader'
+    if any('modprobe' in line and 'qca_cld3_wlan' in line.partition('#')[0] for line in init):
+        yield 'Late WLAN probe still present'
+    for path in ('VENDOR/etc/init/hw/init.gtact4prowifi.rc', 'VENDOR/bin/vendor_modprobe.sh',
+                 'VENDOR/etc/permissions/android.hardware.fingerprint.xml',
+                 'VENDOR/etc/permissions/android.hardware.nfc.xml',
+                 'VENDOR/etc/permissions/android.hardware.nfc.hce.xml', 'ODM/etc/libnfc-nci.conf'):
+        if path not in archive.namelist():
+            yield f'Missing {path}'
+
+    blocked = set()
+    for name in ('gtact4prowifi.xml', 'vendor.samsung.hardware.telephony.remove_gsm_cdma.xml'):
+        path = 'VENDOR/etc/permissions/' + name
+        if path in archive.namelist():
+            xml = ElementTree.fromstring(archive.read(path))
+            blocked.update(node.get('name') for node in xml.findall('unavailable-feature'))
+    for feature in ('android.hardware.telephony', 'android.hardware.nfc.uicc'):
+        if feature not in blocked:
+            yield f'Missing Wi-Fi-only exclusion for {feature}'
+    for feature in ('android.hardware.fingerprint', 'android.hardware.nfc', 'android.hardware.nfc.hce'):
+        if feature in blocked:
+            yield f'Unexpected exclusion for {feature}'
+
+
 def check(archive, aapt, build_number):
     for partition in ('system', 'product', 'vendor', 'odm'):
         name = f'IMAGES/{partition}.map'
@@ -52,6 +106,7 @@ def check(archive, aapt, build_number):
     if f'ro.build.version.incremental={build_number}' not in properties or not any(
             line.startswith('ro.build.fingerprint=') and f'/{build_number}:' in line for line in properties):
         yield f'System fingerprint or incremental differs from BUILD_NUMBER {build_number}'
+    yield from check_tablet(archive)
     yield from check_modules(archive, 'VENDOR/lib/modules/', 'modules.load')
     yield from check_modules(archive, 'RECOVERY/RAMDISK/lib/modules/', 'modules.load.recovery')
     yield from check_hotword(archive, aapt)
