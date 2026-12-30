@@ -51,18 +51,39 @@ Build with `WITH_GMS=false` for an image without Google apps. Google's apps may 
 
 ## Android source patches
 
-Three projects carry active patches. `build/make` checks raw image writes and generates block maps. `hardware/samsung` handles camera startup failure and a closed radio socket. `packages/modules/Connectivity` reads per-app traffic counters without the 5.10 batch map API. Apply the series once from the checkout root on clean LineageOS 24.0 bases. Resolve any `git am` failure before proceeding.
+Three projects carry two patches each. `build/make` checks raw image writes and generates block maps. `hardware/samsung` handles camera startup failure and a closed radio socket. `device/samsung/sm7325-common` uses Sujant-h's [device identity fix](https://github.com/Sujant-h/android_device_samsung_sm7325-common/commit/b8b5533a31dac4442211f4dfeaa2225b0fefa9a4) and [optional WLAN filter](https://github.com/Sujant-h/android_device_samsung_sm7325-common/commit/88e831528419bb2ec7bf0faf5681fb53a94effa7). The SM-T630 keeps its generated device name so init imports the tablet script. The early module loader already loads Wi-Fi, so the tablet opts out of two redundant late probes.
+
+Apply each series once from the checkout root on clean LineageOS 24.0 bases. Keep both common patches together. Resolve any `git am` failure before proceeding.
 
 ```sh
 (
     set -e
-    for p in build/make hardware/samsung packages/modules/Connectivity; do
+    for p in build/make hardware/samsung device/samsung/sm7325-common; do
         git -C "$p" am "$PWD"/device/samsung/gtact4prowifi/patches/"$p"/*.patch
     done
 )
 ```
 
-The current kernel registers both `exfat` and `sdfat`. Leave `bootable/recovery` and `system/vold` at their upstream revisions for the next test. The fallback patches for the older kernel remain under `patches/legacy/`. Confirm Android card access, remount and recovery browsing on real hardware before retiring those patches.
+Leave these three projects at their upstream revisions for the next hardware test. Keep their fallback patches under `patches/legacy/` until the tests pass.
+
+- `packages/modules/Connectivity` uses BPF batch reads when it sees `ro.bpf.kver_override=5.10.239`. Keep the override. The LineageOS 5.4 kernel backports both batch lookup commands in `kernel/bpf/syscall.c` and implements them for hash maps in `kernel/bpf/hashtab.c`. The older Samsung kernel lacks those commands. If per-app accounting fails, compare with the legacy patch before restoring it to the active series.
+- `bootable/recovery` and `system/vold` can use the current kernel's `exfat` registration for `sdfat`. Confirm Android card access, remount and recovery browsing.
+
+### Wi-Fi model differences
+
+The Lineage Wi-Fi tablet overlays already disable cellular data, voice and SMS. This tree drops the shared scan, CDMA subscription and dual-SIM network defaults from vendor, disables SIM hot swap and SIM Toolkit SMS, and excludes SIM-based NFC. Keep fingerprint, NFC and host card emulation. Vendor init and persisted settings can still supply radio properties at runtime.
+
+Samsung's camera HAL contacts `rild`. Keep its socket, radio services, configuration and HAL declarations until both cameras and the vendor dependencies have been tested without them. Keep Android Telecom for internet calling. The tablet applies the [Cirrus label change](https://github.com/Sujant-h/android_device_samsung_sm7325-common/commit/e543f6adb371431d5dd379d6a7ea67409f44193e) locally. The stock calibration library uses only `cirrus_cal`, so power and telemetry nodes retain their default labels.
+
+### Compare upstream sources
+
+From the Android checkout root, run the comparison before syncing. The default checks nine public `lineage-24.0` branches, reports changed and overlapping paths and shows any change to the cp2a security patch level. It replays the active patches in temporary Git indexes. The checkout, branches and local index stay unchanged.
+
+```sh
+python3 device/samsung/gtact4prowifi/tools/check_upstream.py
+```
+
+Use `--offline` to test patch application against the local bases. A nonzero exit flags a failed comparison, a conflict or a patch that appears to be present already. Review overlapping paths even when patches apply. For a conflict the check stops that project's series and continues with the next project.
 
 ## Record and build a release
 
@@ -86,9 +107,9 @@ host=out/host/linux-x86/bin
 python3 "$device/tools/check_target.py" "$target" "$BUILD_NUMBER"
 ```
 
-The recorder checks for local edits and verifies the patch series against `m/lineage-24.0`. It saves the pinned manifest, standalone device, kernel and common revisions, upstream patch bases, vendor inventory, stock DTB and kernel compiler checksums. When restoring a checkout, use `patch-bases.txt` for the locally patched projects before applying the series. Preserve the standalone Git commits as well. Each capture sets a fresh numeric `BUILD_NUMBER` for the fingerprint. Make a fresh record for each release.
+The recorder checks for local edits and verifies the patch series against `m/lineage-24.0` for repo projects and `origin/lineage-24.0` for the standalone common device tree. It saves the pinned manifest, standalone device, kernel and common revisions, upstream patch bases, vendor inventory, stock DTB and kernel compiler checksums. When restoring a checkout, use `patch-bases.txt` for the locally patched projects before applying the series. Preserve the standalone Git commits as well. Each capture sets a fresh numeric `BUILD_NUMBER` for the fingerprint. Make a fresh record for each release.
 
-The device check verifies the build number, four block maps, matching recovery images, module lists and one stock Ex4TL3210 APK per hotword ID. If the previous build left tuner modules in the vendor staging directory, use clean kernel and module staging directories for the next build. Keep the existing output tree until needed. Leave `COPY_IMAGES_FOR_TARGET_FILES_ZIP` unset so vendor receives the recovery update.
+The device check verifies the build number, four block maps, matching recovery images, module lists, tablet identity, init scripts, radio defaults, NFC and fingerprint declarations and one stock Ex4TL3210 APK per hotword ID. If the previous build left tuner modules in the vendor staging directory, use clean kernel and module staging directories for the next build. Keep the existing output tree until needed. Leave `COPY_IMAGES_FOR_TARGET_FILES_ZIP` unset so vendor receives the recovery update.
 
 ## Package updates
 
@@ -136,9 +157,17 @@ For host tests without a build, run from the Android root.
 ```bash
 (cd device/samsung/gtact4prowifi && python3 -B -m unittest discover -s tests -v)
 (cd device/samsung/gtact4prowifi/releasetools && PYTHONPATH=../../../../build/make/tools/releasetools python3 -B -m unittest -v)
+python3 device/samsung/gtact4prowifi/tools/check_upstream.py --offline
 ```
 
-After the next installation, test cold-boot audio, recording, Bluetooth, cameras, NFC, Wi-Fi, fingerprint and both hotword enrollment paths. Confirm `pm path` selects Ex4TL3210 for `com.android.hotwordenrollment.okgoogle` and `com.android.hotwordenrollment.xgoogle`. Check SD access in Android and recovery.
+After the next installation, cold boot and confirm `getprop ro.product.vendor.device` returns `gtact4prowifi`. Check Wi-Fi at startup and after a toggle, audio playback and recording, Cirrus SELinux denials, Bluetooth, both cameras, NFC, fingerprint and SD access in Android and recovery. Verify `pm list features` includes NFC host card emulation and excludes `android.hardware.nfc.uicc` and telephony hardware. Confirm `pm path` selects Ex4TL3210 for both hotword IDs, `com.android.hotwordenrollment.okgoogle` and `com.android.hotwordenrollment.xgoogle`.
+
+Run `atest libnetworkstats_test` with the test build. On the tablet, record the following output before and after a known Wi-Fi transfer in one app. Repeat the poll at idle and after a reboot. The app UID's traffic should increase by roughly the transfer size, persist across reboot and avoid double counting on repeated polls. Check logcat for batch lookup failures.
+
+```sh
+adb -d shell dumpsys netstats --poll
+adb -d shell dumpsys netstats --uid --full
+```
 
 Capture an unplugged sleep baseline by saving this snapshot before disconnecting and immediately after reconnecting, using different output names.
 
