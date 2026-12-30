@@ -1,10 +1,10 @@
 # Galaxy Tab Active4 Pro Wi-Fi (SM-T630)
 
-This LineageOS 24.0 device tree targets Samsung build `T630XXSBDZK4`: its vendor files come from that firmware, and the tablet should run its bootloader and modem. It builds the SM-T630 port of LineageOS's SM7325 Linux 5.4 kernel.
+This LineageOS 24.0 device tree targets Samsung build `T630XXSBDZK4`. Its vendor files come from that firmware, and the tablet should run its bootloader and modem. It builds the SM-T630 port of LineageOS's SM7325 Linux 5.4 kernel.
 
 ## Prepare the kernel inputs
 
-Place this tree at `device/samsung/gtact4prowifi` in a LineageOS checkout. From the checkout root, run the following command with the original Samsung `T630XXSBDZK4` AP archive. The `T630XXSBDZH5` archive also works: its device tree differs only in a build stamp.
+Place this tree at `device/samsung/gtact4prowifi` in a LineageOS checkout. From the checkout root, run the following command with the original Samsung `T630XXSBDZK4` AP archive. The `T630XXSBDZH5` archive also works. Its device tree differs only in a build stamp.
 
 ```sh
 device/samsung/gtact4prowifi/prepare-kernel.sh "$PWD" /path/to/AP_T630XXSBDZK4.tar.md5
@@ -24,22 +24,24 @@ The kernel build selects Android Clang 11.0.2 (`r383902b1`). If the checkout doe
 
 Use the `lineage-24.0` branches of the [common device tree](https://github.com/LineageOS/android_device_samsung_sm7325-common/tree/lineage-24.0) at `device/samsung/sm7325-common` and the [common vendor tree](https://github.com/TheMuppets/proprietary_vendor_samsung_sm7325-common/tree/lineage-24.0) at `vendor/samsung/sm7325-common`. The common tree maintains its own firmware baseline.
 
-Prepare a `T630XXSBDZK4` firmware dump with `product/` and `vendor/` from the AP archive. Recovery also needs the Qualcomm IPA firmware from the matching BL archive. Extract `NON-HLOS.bin.lz4` from BL, decompress it to `NON-HLOS.bin`, and copy its six IPA files into the dump. Run the device extractor from the checkout root.
+Prepare a `T630XXSBDZK4` firmware dump with `product/`, `vendor/` and `system/etc/libnfc-nci.conf` from the AP archive. Extract the NFC file from the stock `system` partition in `super.img`. After unpacking the F2FS image, copy `system/etc/libnfc-nci.conf` into the same relative path under the dump. The extractor verifies SHA-1 `15a6ba15fb6ed94bea4de15a2cb5c0155d89853c` and installs it under `odm/etc/`. The common vendor NFC file has different settings.
+
+Recovery also needs the Qualcomm IPA firmware from the matching BL archive. Extract `NON-HLOS.bin.lz4` from BL, decompress it to `NON-HLOS.bin`, and copy its six IPA files into the dump. Run the device extractor from the checkout root.
 
 ```sh
 dump=/path/to/firmware-dump
 mkdir -p "$dump/vendor/firmware_mnt/image"
 mcopy -i /path/to/NON-HLOS.bin '::/image/yupik_ipa_fws.*' "$dump/vendor/firmware_mnt/image/"
-PYTHONPATH=tools/extract-utils python3 device/samsung/gtact4prowifi/extract-files.py "$dump"
+PYTHONPATH=tools/extract-utils python3 device/samsung/gtact4prowifi/extract-files.py --only-target "$dump"
 ```
 
 This generates `vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk` and its Soong modules. The kernel builds the QCA6490 Wi-Fi driver and four RMNET modules from source. Recovery uses seven modules from the same kernel build and the STM touchscreen firmware from the stock vendor partition.
 
-Rerun `extract-files.py` whenever `proprietary-files.txt` changes. The build copies blobs only from the generated tree, so a file added to the list but not extracted is left out of the image without an error.
+A normal run extracts into an empty directory and verifies every listed destination, pinned final digest and generated makefile before replacing the generated vendor tree. Keep that directory exclusively for generated files. An extraction failure returns nonzero and leaves the previous tree intact. The product checks `inputs.sha256` against the blob list, extractor, generated files and blobs. Rerun a full extraction after changes to either input or if verification fails. Use `--section`, `--no-cleanup` or `--regenerate_makefiles` only for development on an existing extraction.
 
 ## Google apps
 
-Builds include Google apps from [MindTheGapps](https://github.com/MindTheGapps/vendor_gapps), pinned to the Android 17 commit the port was tested with. Add it to the local manifest before syncing:
+Builds include Google apps from [MindTheGapps](https://github.com/MindTheGapps/vendor_gapps), pinned to the Android 17 commit the port was tested with. Add it to the local manifest before syncing.
 
 ```xml
 <project name="MindTheGapps/vendor_gapps" path="vendor/gapps" remote="github" revision="68db0aa20f6f5304f1c0689f447a9f76842f9f5d" upstream="cinnamonbun" dest-branch="cinnamonbun" />
@@ -49,57 +51,111 @@ Build with `WITH_GMS=false` for an image without Google apps. Google's apps may 
 
 ## Android source patches
 
-The port also changes five Android projects. Recovery and vold mount exFAT media through Samsung's sdfat driver, releasetools checks the result of raw image writes and writes the block maps that incremental updates need, and the camera provider exits cleanly when the camera HAL fails to start and survives rild closing the HAL's radio band query. Connectivity reads per-app traffic counters one entry at a time: the tablet's kernel version override lets Android load BPF programs that the 5.4 kernel supports through backports, but the kernel lacks the 5.10 batch map API. Apply each patch once from the Android checkout root.
+Three projects carry active patches. `build/make` checks raw image writes and generates block maps. `hardware/samsung` handles camera startup failure and a closed radio socket. `packages/modules/Connectivity` reads per-app traffic counters without the 5.10 batch map API. Apply the series once from the checkout root on clean LineageOS 24.0 bases. Resolve any `git am` failure before proceeding.
 
 ```sh
-for p in bootable/recovery system/vold build/make hardware/samsung packages/modules/Connectivity; do
-    git -C "$p" am "$PWD"/device/samsung/gtact4prowifi/patches/"$p"/*.patch
+(
+    set -e
+    for p in build/make hardware/samsung packages/modules/Connectivity; do
+        git -C "$p" am "$PWD"/device/samsung/gtact4prowifi/patches/"$p"/*.patch
+    done
+)
+```
+
+The current kernel registers both `exfat` and `sdfat`. Leave `bootable/recovery` and `system/vold` at their upstream revisions for the next test. The fallback patches for the older kernel remain under `patches/legacy/`. Confirm Android card access, remount and recovery browsing on real hardware before retiring those patches.
+
+## Record and build a release
+
+Sync the repositories in `device/samsung/sm7325-common/lineage.dependencies` at their listed paths. Run the following from the Android checkout root with Python 3.11+, Bash, Git and repo. Choose a new release directory outside the source tree and a disk-backed temporary directory with space for unpacked images. Set `WITH_GMS=false` before recording for a build without Google apps.
+
+```bash
+set -e
+device=device/samsung/gtact4prowifi
+release="$PWD/../releases/$(date -u +%Y%m%d-%H%M%S)"
+mkdir -p "$(dirname "$release")"
+"$device/tools/record-sources.sh" "$release"
+source "$release/build.env"
+export TMPDIR="$release/tmp"
+mkdir "$TMPDIR"
+build/soong/soong_ui.bash --make-mode target-files-package
+product=out/target/product/gtact4prowifi
+target="$release/lineage_gtact4prowifi-target_files.zip"
+cp "$product/obj/PACKAGING/target_files_intermediates/lineage_gtact4prowifi-target_files.zip" "$target"
+host=out/host/linux-x86/bin
+"$host/validate_target_files" "$target"
+python3 "$device/tools/check_target.py" "$target" "$BUILD_NUMBER"
+```
+
+The recorder checks for local edits and verifies the patch series against `m/lineage-24.0`. It saves the pinned manifest, standalone device, kernel and common revisions, upstream patch bases, vendor inventory, stock DTB and kernel compiler checksums. When restoring a checkout, use `patch-bases.txt` for the locally patched projects before applying the series. Preserve the standalone Git commits as well. Each capture sets a fresh numeric `BUILD_NUMBER` for the fingerprint. Make a fresh record for each release.
+
+The device check verifies the build number, four block maps, matching recovery images, module lists and one stock Ex4TL3210 APK per hotword ID. If the previous build left tuner modules in the vendor staging directory, use clean kernel and module staging directories for the next build. Keep the existing output tree until needed. Leave `COPY_IMAGES_FOR_TARGET_FILES_ZIP` unset so vendor receives the recovery update.
+
+## Package updates
+
+Keep the exact target-files ZIP from every installation. Generate both OTAs from the same retained ZIP. A separate `otapackage` invocation can change the partition images. For the current test-key installation, use the following commands after the checks above. Skip the incremental command when there is no matching source ZIP.
+
+```bash
+installed=/path/to/installed-target_files.zip
+"$host/ota_from_target_files" "$target" "$release/full.zip"
+"$host/ota_from_target_files" -i "$installed" "$target" "$release/incremental.zip"
+for zip in "$release"/{full,incremental}.zip; do
+    "$host/check_ota_package_signature" build/make/target/product/security/testkey.x509.pem "$zip"
 done
+(cd "$release" && sha256sum ./*.zip > SHA256SUMS)
 ```
 
-## Build
+Public AOSP test keys cannot establish who produced an update. Use only trusted local artifacts. Plan a separate [release signing migration](https://source.android.com/docs/core/ota/sign_builds) on disposable data. Back up the tablet, keep private signing material offline, inventory APK and APEX container and payload keys, and replace OTA trust in both Android and recovery. Preserve the current bootloader and vbmeta arrangement. Test the transition with a full signed OTA, allow for a wipe, verify both `otacerts.zip` files and app data, test recovery and a subsequent signed update, and confirm that the public test certificate is no longer trusted. Retain the signed target-files for future incrementals.
 
-Sync the repositories in `device/samsung/sm7325-common/lineage.dependencies` at their listed paths and apply the Android source patches above. Build from the Android checkout root:
+## Stage an update
 
-```sh
-source build/envsetup.sh
-breakfast gtact4prowifi userdebug
-m otapackage
+Use a connected USB userdebug tablet and a verified local ZIP. The first invocation only checks the tablet and prints a plan. It reads `ota-required-cache` from the ZIP and reserves that amount plus 8 MiB in cache. A package that cannot fit alongside the reserve goes to `/data/ota_package` via `uncrypt`. Recovery still needs its cache reserve.
+
+```bash
+package="$release/full.zip"
+python3 "$device/tools/stage_ota.py" "$package"
 ```
 
-The full install package is written to `out/target/product/gtact4prowifi/lineage_gtact4prowifi-ota.zip` and the recovery image to `out/target/product/gtact4prowifi/recovery.img`. To build only recovery, run `m recoveryimage`.
+To proceed, run the following commands. Staging rejects a pending recovery command, checks the upload digest and permissions, verifies mapping success when needed and rechecks cache before publishing the recovery command. The helper never reboots the tablet.
 
-## Install a full update
-
-The tablet's `/cache` partition holds 171 MB, which is too small for a full install package. On a userdebug build with root ADB, stage the package in `/data/ota_package` and let `uncrypt` record its blocks for recovery:
-
-```sh
-adb root
-adb push lineage_gtact4prowifi-ota.zip /data/ota_package/update.zip
-adb shell 'chown system:cache /data/ota_package/update.zip && chmod 0660 /data/ota_package/update.zip'
-adb shell uncrypt /data/ota_package/update.zip /cache/recovery/block.map
-adb shell 'echo --update_package=@/cache/recovery/block.map > /cache/recovery/command'
-adb reboot recovery
+```bash
+adb -d root &&
+adb -d wait-for-device &&
+python3 "$device/tools/stage_ota.py" --stage "$package" &&
+adb -d reboot recovery
 ```
 
-Recovery verifies the package signature, installs it and starts Android without input. Recovery reads a package path given this way only from partitions in its fstab, so it cannot install from the microSD card unattended; use the recovery menu for that. Do not use `adb reboot sideload`: the tablet's USB connection does not start in recovery.
+Recovery verifies the signature and checks the source partitions for an incremental. Inspect `/cache/recovery/last_log` after boot. Use the recovery menu for microSD installs. **Avoid `adb reboot sideload` and `sideload-auto-reboot`.** USB sideload is unverified and can strand the tablet.
 
-## Install an incremental update
+## Verification
 
-The `build/make` patch above makes each build's target-files package (`out/target/product/gtact4prowifi/obj/PACKAGING/target_files_intermediates/lineage_gtact4prowifi-target_files.zip`) include a block map for every partition image, which incremental updates need. Do not set `COPY_IMAGES_FOR_TARGET_FILES_ZIP`: it skips the packaging step that adds the recovery update files to `/vendor`. Build it with `m target-files-package`, keep that zip, and make every package you install from it with `ota_from_target_files`. Each packaging run rebuilds the images, so a package from a separate `m otapackage` run may not match the kept zip, and an incremental update needs its source images to match the tablet exactly. Then build a package that patches only what changed:
+For host tests without a build, run from the Android root.
 
-```sh
-ota_from_target_files -i installed-target_files.zip new-target_files.zip incremental.zip
+```bash
+(cd device/samsung/gtact4prowifi && python3 -B -m unittest discover -s tests -v)
+(cd device/samsung/gtact4prowifi/releasetools && PYTHONPATH=../../../../build/make/tools/releasetools python3 -B -m unittest -v)
 ```
 
-An incremental package fits in `/cache` when it is under about 160 MB. Push it to `/cache/recovery/update.zip`, write `--update_package=/cache/recovery/update.zip` to `/cache/recovery/command`, and run `adb reboot recovery`. Install a larger one through `/data/ota_package` as above. Recovery rejects an incremental package unless the tablet's partitions match its source build exactly.
+After the next installation, test cold-boot audio, recording, Bluetooth, cameras, NFC, Wi-Fi, fingerprint and both hotword enrollment paths. Confirm `pm path` selects Ex4TL3210 for `com.android.hotwordenrollment.okgoogle` and `com.android.hotwordenrollment.xgoogle`. Check SD access in Android and recovery.
+
+Capture an unplugged sleep baseline by saving this snapshot before disconnecting and immediately after reconnecting, using different output names.
+
+```bash
+adb -d shell 'cat /proc/sys/kernel/random/boot_id /proc/uptime
+    cat /sys/kernel/wakeup_reasons/last_suspend_time
+    dumpsys suspend_control_internal --all
+    dumpsys battery
+    getprop persist.sys.boot.reason.history
+    dmesg | grep -E "still waiting for|suspend overhead"' > sleep-before.txt
+```
+
+Compare only snapshots from the same boot. Check cumulative suspend time against elapsed time and compare battery, suspend failures, wake locks and `[timerfd]` wakeups. Exercise immediate wake, aborted and ordinary suspend. Both fields in `last_suspend_time` should remain nonnegative, including zero sleep on a failed entry. The kernel debug message reports both raw deltas when debug logging is enabled. Check for RPMh warnings and pstore evidence of restarts. Keep `s2idle` during this baseline.
 
 ## Recovery boot diagnostics
 
-From `recovery/boot-diagnostics`, run `GO111MODULE=off go test ./...` on Linux. To build a diagnostic ZIP, supply a full SM-T630 block OTA containing `boot.img` and the `otacerts.zip` from the target recovery. The packager uses the built LineageOS host tools and checks the whole-file signature against the recovery certificate. For example, this builds the display diagnostic used during r4 bring-up.
+From `recovery/boot-diagnostics`, run `GO111MODULE=off go test ./...` on Linux. To build a diagnostic ZIP, supply a full SM-T630 block OTA containing `boot.img` and the `otacerts.zip` from the target recovery. Pass the OTA key prefix explicitly. The packager checks that its certificate is trusted by the supplied recovery and verifies the whole-file signature. The display diagnostic uses the following invocation.
 
 ```sh
-python3 build.py --display /path/to/lineage /path/to/full-installer.zip \
+python3 build.py --display --signing-key /path/to/ota-key /path/to/lineage /path/to/full-installer.zip \
     /path/to/recovery/otacerts.zip /path/to/output
 ```
 
