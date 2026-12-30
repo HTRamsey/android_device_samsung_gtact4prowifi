@@ -71,7 +71,7 @@ Sync the repositories in `device/samsung/sm7325-common/lineage.dependencies` at 
 ```bash
 set -e
 device=device/samsung/gtact4prowifi
-release="$PWD/../releases/$(date -u +%Y%m%d-%H%M%S)"
+release="$PWD/../gtact4prowifi-builds/$(date -u +%Y%m%d-%H%M%S)"
 mkdir -p "$(dirname "$release")"
 "$device/tools/record-sources.sh" "$release"
 source "$release/build.env"
@@ -92,13 +92,16 @@ The device check verifies the build number, four block maps, matching recovery i
 
 ## Package updates
 
-Keep the exact target-files ZIP from every installation. Generate both OTAs from the same retained ZIP. A separate `otapackage` invocation can change the partition images. For the current test-key installation, use the following commands after the checks above. Skip the incremental command when there is no matching source ZIP.
+Keep the exact target-files ZIP from every installation. Generate both OTAs from the same retained ZIP. A separate `otapackage` invocation can change the partition images. For the current test-key installation, use the following commands after the checks above. Set `installed` to an empty string when there is no matching source ZIP.
 
 ```bash
 installed=/path/to/installed-target_files.zip
 "$host/ota_from_target_files" "$target" "$release/full.zip"
-"$host/ota_from_target_files" -i "$installed" "$target" "$release/incremental.zip"
-for zip in "$release"/{full,incremental}.zip; do
+if [[ -n "$installed" ]]; then
+    "$host/ota_from_target_files" -i "$installed" "$target" "$release/incremental.zip"
+fi
+for zip in "$release/full.zip" "$release/incremental.zip"; do
+    [[ -f "$zip" ]] || continue
     "$host/check_ota_package_signature" build/make/target/product/security/testkey.x509.pem "$zip"
 done
 (cd "$release" && sha256sum ./*.zip > SHA256SUMS)
