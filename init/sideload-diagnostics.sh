@@ -23,10 +23,12 @@ if [ "${1:-}" = boot ]; then
     previous=/tmp/recovery-usb.previous
     current=/tmp/recovery-usb.current
     last_state=
-    saw_sideload=false
+    # Normal OTAs never enter sideload. Its init trigger logs later changes.
+    remaining=12
     : > "$previous"
     echo 'usb-boot trace started'
-    while :; do
+    while [ "$remaining" -gt 0 ]; do
+        remaining=$((remaining - 1))
         dmesg -S 2>&1 | grep -iE "$pattern" > "$current"
         if [ -s "$previous" ]; then
             grep -Fvx -f "$previous" "$current"
@@ -42,11 +44,8 @@ if [ "${1:-}" = boot ]; then
             printf 'usb-boot t=%s %s\n' "$uptime" "$state"
             last_state=$state
         fi
-        if [ "$config" = sideload ]; then
-            saw_sideload=true
-        elif [ "$saw_sideload" = true ]; then
-            break
-        fi
+        [ "$config" = sideload ] && break
+        [ "$remaining" -eq 0 ] && break
         sleep 2
     done
     exit 0
