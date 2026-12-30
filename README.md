@@ -39,6 +39,18 @@ This generates `vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk` and its So
 
 A normal run extracts into an empty directory and verifies every listed destination, pinned final digest and generated makefile before replacing the generated vendor tree. Keep that directory exclusively for generated files. An extraction failure returns nonzero and leaves the previous tree intact. The product checks `inputs.sha256` against the blob list, extractor, generated files and blobs. Rerun a full extraction after changes to either input or if verification fails. Use `--section`, `--no-cleanup` or `--regenerate_makefiles` only for development on an existing extraction.
 
+## D8 and R8
+
+The Android 17 r1 bytecode compiler warns about API 37. Use the [AOSP Android 17 r2 prebuilt](https://android.googlesource.com/platform/prebuilts/r8/+/7966fc3f199dd167c1a7acc9ea5fa62241e58b7a/) for D8 and R8 9.5.11-dev. The local manifest override pins just this project and leaves the platform API level at 37.
+
+```sh
+mkdir -p .repo/local_manifests
+cp device/samsung/gtact4prowifi/manifests/gtact4prowifi-r8.xml .repo/local_manifests/
+repo sync --no-manifest-update -c prebuilts/r8
+```
+
+When LineageOS adopts an API 37 capable compiler, retire the override and sync that project again. Verify the compiler with `out/host/linux-x86/bin/d8 --version` after building, and check the build log for unsupported API levels.
+
 ## Google apps
 
 Builds include Google apps from [MindTheGapps](https://github.com/MindTheGapps/vendor_gapps), pinned to the Android 17 commit the port was tested with. Add it to the local manifest before syncing.

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <!-- AOSP Android 17 r2 D8/R8 understands API 37. Revisit when the platform base advances. -->
+  <extend-project name="platform/prebuilts/r8" path="prebuilts/r8"
+                  revision="7966fc3f199dd167c1a7acc9ea5fa62241e58b7a"
+                  upstream="refs/tags/android-17.0.0_r2" dest-branch="refs/tags/android-17.0.0_r2" />
+</manifest>
