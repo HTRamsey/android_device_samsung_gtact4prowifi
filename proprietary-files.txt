@@ -1,4 +1,4 @@
-# Device-specific files from SM-T630 build T630XXSBDZH5 (Android 15).
+# Device-specific files from SM-T630 build T630XXSBDZK4 (Android 15).
 
 # Audio
 vendor/etc/audio_platform_info_diff.xml|3b5672b0df0c5ec3ef628e871ee457be43e37e35
@@ -140,8 +140,8 @@ vendor/lib64/libqfp_sensortest.so|f94316965541a920defe2660964d026d02792819
 vendor/lib64/libsynaFpSensorTestNwd.so|222bb90c3860684a3c86bb85c8e2cf7c457a0939
 
 # HotwordEnrollment
-product/priv-app/HotwordEnrollmentOKGoogleEx4TL3210/HotwordEnrollmentOKGoogleEx4TL3210.apk
-product/priv-app/HotwordEnrollmentXGoogleEx4TL3210/HotwordEnrollmentXGoogleEx4TL3210.apk
+product/priv-app/HotwordEnrollmentOKGoogleEx4TL3210/HotwordEnrollmentOKGoogleEx4TL3210.apk;OVERRIDES=HotwordEnrollmentOKGoogleEx3HEXAGON
+product/priv-app/HotwordEnrollmentXGoogleEx4TL3210/HotwordEnrollmentXGoogleEx4TL3210.apk;OVERRIDES=HotwordEnrollmentXGoogleEx3HEXAGON
 
 # NFC (NXP SN100U)
 system/etc/libnfc-nci.conf:odm/etc/libnfc-nci.conf|15a6ba15fb6ed94bea4de15a2cb5c0155d89853c
@@ -172,14 +172,14 @@ vendor/lib64/sensors.ssc.so
 # Thermal config
 vendor/etc/mercury.json
 
-# Touchscreen and S Pen firmware - T630XXSBDZH5
+# Touchscreen and S Pen firmware - T630XXSBDZK4
 vendor/firmware/tsp_stm/fst1ba90a_gtact4pro.bin
 vendor/firmware/w9019_gtact4pro.bin
 
-# Touchscreen firmware (recovery) - T630XXSBDZH5
+# Touchscreen firmware (recovery) - T630XXSBDZK4
 vendor/firmware/tsp_stm/fst1ba90a_gtact4pro.bin:recovery/root/vendor/firmware/tsp_stm/fst1ba90a_gtact4pro.bin
 
-# Qualcomm IPA firmware (recovery) - T630XXSBDZH5
+# Qualcomm IPA firmware (recovery) - T630XXSBDZK4
 vendor/firmware_mnt/image/yupik_ipa_fws.b00:recovery/root/vendor/firmware/yupik_ipa_fws.b00|a43669e4c8ad4af399b829c7986651bef2fd058a
 vendor/firmware_mnt/image/yupik_ipa_fws.b01:recovery/root/vendor/firmware/yupik_ipa_fws.b01|04b1bab4296fb1ff89969c8d874601e98b039c6f
 vendor/firmware_mnt/image/yupik_ipa_fws.b02:recovery/root/vendor/firmware/yupik_ipa_fws.b02|c0f5259e45f67f322459e7afde30cba608b9ea5f

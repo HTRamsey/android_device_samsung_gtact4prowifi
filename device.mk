@@ -19,7 +19,10 @@ $(call inherit-product, device/samsung/sm7325-common/common.mk)
 # flashed to the recovery partition.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
 
-# call the proprietary setup
+# A stale generated makefile can silently omit new hardware dependencies.
+ifneq ($(shell sha256sum -c vendor/samsung/gtact4prowifi/inputs.sha256 >/dev/null && echo ok),ok)
+$(error Missing or stale SM-T630 vendor files. Rerun device/samsung/gtact4prowifi/extract-files.py with the DZK4 dump)
+endif
 $(call inherit-product, vendor/samsung/gtact4prowifi/gtact4prowifi-vendor.mk)
 
 # Google apps from MindTheGapps, synced to vendor/gapps (see README). Build
