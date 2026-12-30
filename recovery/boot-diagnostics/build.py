@@ -11,6 +11,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 src = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--signing-key", required=True, type=Path,
+                    help="OTA key prefix, without .x509.pem or .pk8")
 variant = parser.add_mutually_exclusive_group()
 variant.add_argument("--crash-detail", dest="package_name", action="store_const", const="SM-T630-r4-crash-detail.zip")
 variant.add_argument("--ui-detail", dest="package_name", action="store_const", const="SM-T630-r4-screen-check.zip")
@@ -31,7 +33,14 @@ for arg in ("android_tree", "installer", "recovery_certs", "output_dir"):
 args = parser.parse_args()
 package_name = args.package_name or "SM-T630-r4-boot-report.zip"
 host = args.android_tree / "out/host/linux-x86"
-keys = args.android_tree / "build/make/target/product/security"
+certificate = Path(f"{args.signing_key}.x509.pem")
+private_key = Path(f"{args.signing_key}.pk8")
+if not private_key.is_file():
+    parser.error(f"Missing key {private_key}")
+with ZipFile(args.recovery_certs) as trusted:
+    signer = certificate.read_bytes().strip()
+    if not any(trusted.read(n).strip() == signer for n in trusted.namelist() if n.endswith(".pem")):
+        parser.error("Signing certificate is absent from the target recovery trust store")
 proto_dir = args.android_tree / "build/make/tools/releasetools"
 meta = "META-INF/com/android/"
 binary = "META-INF/com/google/android/update-binary"
@@ -65,7 +74,7 @@ with tempfile.TemporaryDirectory(dir=args.output_dir) as scratch:
     signed = tmp/package_name
     subprocess.run([args.android_tree/"prebuilts/jdk/jdk21/linux-x86/bin/java",
         "-Djava.library.path="+str(host/"lib64"), "-jar",host/"framework/signapk.jar",
-        "-w",keys/"testkey.x509.pem",keys/"testkey.pk8",tmp/"unsigned.zip",signed], check=True)
+        "-w",certificate,private_key,tmp/"unsigned.zip",signed], check=True)
     with ZipFile(signed) as z, ZipFile(args.recovery_certs) as trusted:
         if z.testzip() or sorted(z.namelist())!=sorted([*payload,meta+"otacert"]):
             raise ValueError("unexpected ZIP contents")
