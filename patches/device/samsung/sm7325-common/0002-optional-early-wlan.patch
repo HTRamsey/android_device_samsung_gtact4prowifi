@@ -1,0 +1,64 @@
+From 88e831528419bb2ec7bf0faf5681fb53a94effa7 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Sun, 29 Nov 2026 22:36:03 +0100
+Subject: [PATCH] sm7325-common: support tablet init without late WLAN probes
+
+---
+ init/Android.bp             | 14 +++++++++++++-
+ init/filter-tablet-wlan.awk | 20 ++++++++++++++++++++
+ 2 files changed, 33 insertions(+), 1 deletion(-)
+ create mode 100644 init/filter-tablet-wlan.awk
+
+diff --git a/init/Android.bp b/init/Android.bp
+index a25dc68..d50b30a 100644
+--- a/init/Android.bp
++++ b/init/Android.bp
+@@ -86,9 +86,21 @@ prebuilt_etc {
+     soc_specific: true,
+ }
+ 
++genrule {
++    name: "gts7fewifi_init_target",
++    srcs: ["init.target.rc"],
++    tool_files: ["filter-tablet-wlan.awk"],
++    tools: ["one-true-awk"],
++    out: ["init.target.tablet.rc"],
++    cmd: "$(location one-true-awk) -f $(location filter-tablet-wlan.awk) $(in) > $(out)",
++}
++
+ prebuilt_etc {
+     name: "init.target.rc",
+-    src: "init.target.rc",
++    src: select(soong_config_variable("sm7325_init", "skip_late_wlan_modprobe"), {
++        true: ":gts7fewifi_init_target",
++        default: "init.target.rc",
++    }),
+     sub_dir: "init/hw",
+     soc_specific: true,
+ }
+diff --git a/init/filter-tablet-wlan.awk b/init/filter-tablet-wlan.awk
+new file mode 100644
+index 0000000..1446c48
+--- /dev/null
++++ b/init/filter-tablet-wlan.awk
+@@ -0,0 +1,20 @@
++# WLAN is loaded by vendor_modprobe.sh before the tablet's boot trigger.
++$0 == "    #Load WLAN driver" { next }
++
++NF == 9 && $1 == "exec_background" && $2 == "u:r:vendor_modprobe:s0" &&
++    $3 == "--" && $4 == "/vendor/bin/modprobe" && $5 == "-a" && $6 == "-d" &&
++    $8 == "qca_cld3_wlan" && $9 == "qca_cld3_qca6390" &&
++    ($7 == "/vendor/lib/modules/" || $7 == "/vendor/lib/modules/5.4-gki") {
++    removed[$7]++
++    next
++}
++
++{ print }
++
++END {
++    if (removed["/vendor/lib/modules/"] != 1 ||
++        removed["/vendor/lib/modules/5.4-gki"] != 1) {
++        print "Expected exactly two late WLAN modprobe commands" > "/dev/stderr"
++        exit 1
++    }
++}

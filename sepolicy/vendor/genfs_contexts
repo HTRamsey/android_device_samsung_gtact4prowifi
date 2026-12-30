@@ -20,9 +20,9 @@ genfscon sysfs /devices/platform/soc/98c000.i2c/i2c-20/20-0066/max77705-charger/
 genfscon sysfs /devices/platform/soc/98c000.i2c/i2c-20/20-0066/max77705-charger/power_supply/max77705-otg/ u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/98c000.i2c/i2c-20/20-0066/max77705-fuelgauge/power_supply/max77705-fuelgauge/ u:object_r:sysfs_wakeup:s0
 
-# The common tree labels /class/cirrus/, but sysfs labels follow the real
-# device path, so the audio HAL could not write the speaker amp calibration.
-genfscon sysfs /devices/virtual/cirrus/ u:object_r:sysfs_audio_writable:s0
+# libspeakercalibration writes only the calibration subtree. Use its real
+# sysfs path and leave the power and telemetry nodes at their default label.
+genfscon sysfs /devices/virtual/cirrus/cirrus_cal u:object_r:sysfs_audio_writable:s0
 
 # Speaker amp temperatures (/sys/class/audio/amp). The thermal HAL reads
 # curr_temperature_*, and the audio stack owns the other nodes.

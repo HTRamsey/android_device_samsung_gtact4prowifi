@@ -1,0 +1,2 @@
+# Git patches encode empty context lines as one space. Keep them for patch-id.
+*.patch whitespace=-blank-at-eol

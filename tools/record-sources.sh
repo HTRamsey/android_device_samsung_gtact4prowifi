@@ -41,8 +41,13 @@ repo manifest -r -o "$out/source-manifest.xml"
 
 # A pinned manifest may name local commits that upstream cannot supply.
 # Record each base and verify the series from the device tree in order.
-for p in build/make hardware/samsung packages/modules/Connectivity bootable/recovery system/vold; do
-    base=$(git -C "$p" rev-parse m/lineage-24.0)
+for p in build/make hardware/samsung device/samsung/sm7325-common packages/modules/Connectivity bootable/recovery system/vold; do
+    upstream=m/lineage-24.0
+    # The shared device tree is a standalone shallow Git checkout.
+    if [[ $p == device/samsung/sm7325-common ]]; then
+        upstream=origin/lineage-24.0
+    fi
+    base=$(git -C "$p" rev-parse "$upstream")
     printf '%s  %s\n' "$base" "$p" >> "$out/patch-bases.txt"
     git -C "$p" merge-base --is-ancestor "$base" HEAD
     expected=$(

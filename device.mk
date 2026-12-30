@@ -11,8 +11,15 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/init/fstab.qcom:$(TARGET_COPY_OUT_VENDOR_RAMDISK)/first_stage_ramdisk/fstab.qcom \
     $(LOCAL_PATH)/init/fstab.qcom:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.qcom
 
-# call the common setup
+# Apply the shared tablet patches together. Stock SM7325 libinit changes
+# unknown bootloader models to a52sxq, which breaks the tablet init import.
+ifeq ($(wildcard device/samsung/sm7325-common/init/filter-tablet-wlan.awk),)
+$(error Apply the SM7325 common patches from device/samsung/gtact4prowifi first)
+endif
 $(call inherit-product, device/samsung/sm7325-common/common.mk)
+
+# vendor_modprobe.sh already loads qca_cld3_wlan in early-init.
+$(call soong_config_set_bool,sm7325_init,skip_late_wlan_modprobe,true)
 
 # Non-A/B: ship applypatch and the vendor_flash_recovery service, so the
 # recovery image an update writes to /vendor/etc/recovery.img actually gets
@@ -36,13 +43,21 @@ endif
 $(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)
 endif
 
-# The SM7325 common vendor properties enable a radio on cellular devices.
+# Keep the Samsung radio interface used by the camera, but omit the
+# common phone's cellular scan, subscription and dual-SIM network defaults.
 PRODUCT_VENDOR_PROPERTY_BLACKLIST += \
     persist.vendor.radio.atfwd.start \
-    ro.radio.noril
+    persist.vendor.radio.enableadvancedscan \
+    ro.radio.noril \
+    ro.telephony.default_cdma_sub \
+    ro.telephony.default_network
 PRODUCT_ODM_PROPERTIES += \
     persist.vendor.radio.atfwd.start=false \
     ro.radio.noril=yes
+
+# The common tree advertises SIM-based NFC card emulation.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/permissions/gtact4prowifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/gtact4prowifi.xml
 
 # Overlay
 PRODUCT_PACKAGES += \

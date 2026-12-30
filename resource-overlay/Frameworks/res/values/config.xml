@@ -4,6 +4,10 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <resources>
+    <!-- The Wi-Fi model has no SIM slot or SIM Toolkit. -->
+    <bool name="config_hotswapCapable">false</bool>
+    <bool name="config_stk_sms_send_support">false</bool>
+
     <!-- Minimum screen brightness setting allowed by power manager.
          -2 is invalid so setting will resort to int value specified above.
          Set this to 0.0 to allow screen to go to minimal brightness.

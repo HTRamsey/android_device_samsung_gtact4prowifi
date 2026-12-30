@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<permissions>
+    <!-- Preserve NFC and host card emulation on this SIM-less tablet. -->
+    <unavailable-feature name="android.hardware.nfc.uicc" />
+</permissions>
